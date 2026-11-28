@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx';
 import Tabs from '../../components/Tabs/Tabs.jsx';
 import StatCard from '../../components/StatCard/StatCard.jsx';
@@ -15,7 +15,8 @@ import { getTopScorers } from './teamData.js';
 import './TeamProfile.css';
 
 // 03 · Ficha de equipo: cabecera del equipo, indicadores, plantilla, próximos partidos y últimos resultados.
-// El equipo sale de la dirección (/equipos/16) y sus datos, de la API (GET /api/teams/16), de la temporada actual.
+// El equipo sale de la dirección (/equipos/16) y sus datos, de la API (GET /api/teams/16), de la temporada actual
+// o de la que diga ?season=2024 (desde 02 · Equipos y jugadores con una temporada pasada).
 // Pestañas: Resumen (lo del mockup) · Plantilla (toda) · Partidos · Estadísticas (indicadores y clasificación).
 // En móvil, el Resumen enseña la plantilla como lista corta (los 4 máximos goleadores) y no los últimos resultados.
 // Diseño: Figma › Mockups › 03 · Ficha de equipo
@@ -36,8 +37,14 @@ export default function TeamProfile() {
   return <TeamPage key={teamId} teamId={teamId} />;
 }
 
+// ?season=2024 (desde 02 · Equipos y jugadores con una temporada pasada): la ficha de esa temporada
 function TeamPage({ teamId }) {
-  const { data, error, loading, reload } = useApi((signal) => getTeam(teamId, { signal }), [teamId]);
+  const [searchParams] = useSearchParams();
+  const season = searchParams.get('season') ?? '';
+  const { data, error, loading, reload } = useApi(
+    (signal) => getTeam(teamId, { query: { season }, signal }),
+    [teamId, season],
+  );
 
   if (loading) return <LoadingState label="Cargando equipo…" />;
   // 400 (dirección sin número) o 404 (no existe): la página de «no encontrado», no el aviso de error
@@ -64,7 +71,7 @@ function TeamContent({ data }) {
         ]}
       />
 
-      <TeamHero team={team} row={row} />
+      <TeamHero team={team} row={row} season={data.season} />
 
       <Tabs label={`Secciones de ${team.name}`} tabs={TABS} active={tab} onChange={setTab} />
 

@@ -6,7 +6,7 @@ import { toKey } from '../../utils/text.js';
 // Diseño: Figma › Mockups › 08 · Análisis › «Etiqueta TÁCTICA», «Etiqueta CRÓNICA»…
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=52-562
 // Uso:
-//   <Tag category="Táctica" />          → con la categoría tal cual viene en ARTICLES (mockData.js)
+//   <Tag category="Táctica" />          → con la categoría tal cual viene de la API (artículos)
 //   <Tag category={article.category} />
 //   <Tag featured>Destacado</Tag>
 export default function Tag({ category, featured = false, children, className = '' }) {

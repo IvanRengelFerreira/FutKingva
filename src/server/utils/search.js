@@ -5,9 +5,11 @@
 import { Prisma } from '../generated/prisma/client.ts';
 import { AppError } from '../errors/AppError.js';
 
-// Caracteres con tilde o diacrítico que se pliegan en SQL en los dos lados de la búsqueda
-const ACCENTS_FROM = 'áéíóúüñàèìòùâêîôûäëïöãõçćčšžýțșă';
-const ACCENTS_TO = 'aeiouunaeiouaeiouaeioaocccszytsa';
+// Caracteres con tilde o diacrítico que se pliegan en SQL en los dos lados de la búsqueda (uno por uno: translate
+// no puede cambiar una letra por dos, así que «æ» pasa a «a»). Incluye las letras nórdicas, turcas y de Europa
+// del Este de los nombres de la BD: «odegaard» encuentra a Ødegaard.
+const ACCENTS_FROM = 'áéíóúüñàèìòùâêîôûäëïöãõçćčšžýțșăøæąęğıłřşźżśńđőűėůňťď';
+const ACCENTS_TO = 'aeiouunaeiouaeiouaeioaocccszytsaoaaegilrszzsndoueuntd';
 
 /** «  Díaz » → «%Díaz%» con los comodines de LIKE escapados; sin texto, null */
 export function toLikePattern(raw) {

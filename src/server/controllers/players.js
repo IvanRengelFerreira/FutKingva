@@ -42,9 +42,15 @@ export async function list(req, res) {
   const position = parsePosition(req.query.position);
 
   if (req.query.ids !== undefined) {
+    // Con ?ids se piden jugadores concretos: filtrar además por posición los quitaría sin avisar
+    if (position) {
+      throw AppError.badRequest('No se puede filtrar por posición al pedir jugadores por id', {
+        position: 'Quita ?position o ?ids',
+      });
+    }
     const ids = parseIds(req.query.ids);
-    const items = await loadPlayerItems(ids, season.id, isCurrent, position);
-    res.json({ items, total: items.length, limit: MAX_IDS, offset: 0 });
+    const items = await loadPlayerItems(ids, season.id, isCurrent);
+    res.json({ items, total: items.length, limit: ids.length, offset: 0 });
     return;
   }
 
@@ -227,10 +233,10 @@ async function findRankedPlayerIds(seasonId, filter, sort, limit, offset) {
   return rows.map((row) => row.id);
 }
 
-async function loadPlayerItems(ids, seasonId, isCurrent, position = null) {
+async function loadPlayerItems(ids, seasonId, isCurrent) {
   if (ids.length === 0) return [];
   const rows = await prisma.players.findMany({
-    where: { id: { in: ids }, ...(position ? { position } : {}) },
+    where: { id: { in: ids } },
     include: {
       teams: TEAM_INCLUDE,
       // Mismo orden que findPlayerSeasonRows, para que pickSeasonClub elija igual que en la ficha

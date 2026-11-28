@@ -46,7 +46,18 @@ function mobileStats(stats) {
   ];
 }
 
-export default function PlayerStats({ stats, ranks, isMobile }) {
+// Sin estadísticas en la temporada (stats = null), un aviso en vez de seis «—»
+export default function PlayerStats({ player, season, stats, ranks, isMobile }) {
+  if (!stats) {
+    return (
+      <div className="player-card">
+        <p className="player-card__empty">
+          No hay estadísticas de {player.name} en la temporada {season.label}.
+        </p>
+      </div>
+    );
+  }
+
   const items = isMobile ? mobileStats(stats) : desktopStats(stats, ranks);
 
   return (

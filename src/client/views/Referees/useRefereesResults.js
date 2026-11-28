@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi } from '../../services/useApi.js';
 import { listReferees } from '../../services/referees.js';
-import useIsMobile from '../PlayerProfile/useIsMobile.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 
 // Resultados de 06 · Árbitros, pedidos a la API por tramos (como useTeamsResults en Equipos).
 //   Escritorio: la página `page` (offset = páginas anteriores).

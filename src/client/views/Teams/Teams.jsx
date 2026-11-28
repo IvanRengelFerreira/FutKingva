@@ -145,6 +145,8 @@ function Results({ tab, results }) {
   const { data, items, error, loading, reload } = results;
   const { favoriteTeams, toggleFavoriteTeam } = useUserData();
   const noun = NOUNS[tab].many;
+  // En una temporada pasada, las fichas se abren en esa temporada (?season=2024), como en Árbitros
+  const seasonQuery = data?.season && !data.season.isCurrent ? `?season=${data.season.year}` : '';
 
   if (loading && items.length === 0) return <LoadingState label={`Cargando ${noun}…`} />;
   if (!error && items.length === 0) {
@@ -159,9 +161,14 @@ function Results({ tab, results }) {
     <>
       {items.length > 0 &&
         (tab === 'teams' ? (
-          <TeamGrid teams={items} favorites={favoriteTeams} onToggleFavorite={toggleFavoriteTeam} />
+          <TeamGrid
+            teams={items}
+            favorites={favoriteTeams}
+            onToggleFavorite={toggleFavoriteTeam}
+            seasonQuery={seasonQuery}
+          />
         ) : (
-          <PlayerList players={items} />
+          <PlayerList players={items} seasonQuery={seasonQuery} />
         ))}
       {error && <ErrorState error={error} title={`No se han podido cargar los ${noun}`} onRetry={reload} />}
     </>

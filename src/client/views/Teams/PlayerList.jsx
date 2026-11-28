@@ -9,7 +9,8 @@ import chevronIcon from '../../assets/icon-chevron-right-lg.svg';
 //   Escritorio: tabla con jugador, equipo, posición, PJ, goles, asistencias y valoración
 //   Móvil: tarjetas con avatar, nombre, «FCB · Extremo · 5 G · 3 A» y valoración
 // players: los de GET /api/players ({ ...jugador, team }): en escritorio, la página; en móvil, los ya cargados
-export default function PlayerList({ players }) {
+// seasonQuery: «?season=2024» si se ve una temporada pasada, para que las fichas se abran en ella
+export default function PlayerList({ players, seasonQuery = '' }) {
   return (
     <>
       <div className="teams__table-wrapper teams__desktop-block">
@@ -42,14 +43,14 @@ export default function PlayerList({ players }) {
             {players.map((player) => (
               <tr key={player.id}>
                 <th scope="row">
-                  <Link className="teams__player" to={`/jugadores/${player.id}`}>
+                  <Link className="teams__player" to={`/jugadores/${player.id}${seasonQuery}`}>
                     <Avatar name={player.name} src={player.photoUrl} size={34} color={player.team?.color} />
                     <span>{player.name}</span>
                   </Link>
                 </th>
                 <td className="teams__team-col">
                   {player.team ? (
-                    <Link className="teams__player-team" to={`/equipos/${player.team.id}`}>
+                    <Link className="teams__player-team" to={`/equipos/${player.team.id}${seasonQuery}`}>
                       <Crest team={player.team} size={22} />
                       {player.team.name}
                     </Link>
@@ -73,7 +74,7 @@ export default function PlayerList({ players }) {
       <ul className="teams__list teams__mobile-flex">
         {players.map((player) => (
           <li key={player.id}>
-            <Link className="teams__item" to={`/jugadores/${player.id}`}>
+            <Link className="teams__item" to={`/jugadores/${player.id}${seasonQuery}`}>
               <Avatar name={player.name} src={player.photoUrl} size={44} color={player.team?.color} />
               <span className="teams__item-text">
                 <span className="teams__item-name">{player.name}</span>

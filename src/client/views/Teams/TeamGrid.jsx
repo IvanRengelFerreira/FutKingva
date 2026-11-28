@@ -11,13 +11,14 @@ import chevronIcon from '../../assets/icon-chevron-right-lg.svg';
 //   Escritorio: rejilla de tarjetas (LÍDER o liga, estrella de favorito, escudo, nombre, puesto y puntos, forma, «Ver ficha»)
 //   Móvil: lista de tarjetas con escudo, nombre, «1º · 24 pts», forma y flecha (el líder con borde oro)
 // teams: los de GET /api/teams ({ ...equipo, standing }): en escritorio, la página; en móvil, los ya cargados
+// seasonQuery: «?season=2024» si se ve una temporada pasada, para que la ficha se abra en ella
 // Diseño: Figma › Mockups › 02 · Equipos y jugadores › tarjeta «Equipo» (escritorio) y Lista (móvil)
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=43-158
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=43-578
 
 const COMPETITION = 'LaLiga'; // Por ahora solo hay datos de LaLiga
 
-export default function TeamGrid({ teams, favorites, onToggleFavorite }) {
+export default function TeamGrid({ teams, favorites, onToggleFavorite, seasonQuery = '' }) {
   const { user } = useSession();
 
   return (
@@ -74,7 +75,7 @@ export default function TeamGrid({ teams, favorites, onToggleFavorite }) {
               <FormGuide form={team.standing?.form} size={20} />
               <Button
                 variant="tertiary"
-                to={`/equipos/${team.id}`}
+                to={`/equipos/${team.id}${seasonQuery}`}
                 className="team-card__button"
                 aria-label={`Ver ficha de ${team.name}`}
               >
@@ -90,7 +91,7 @@ export default function TeamGrid({ teams, favorites, onToggleFavorite }) {
           <li key={team.id}>
             <Link
               className={`teams__item${team.standing?.position === 1 ? ' teams__item--leader' : ''}`}
-              to={`/equipos/${team.id}`}
+              to={`/equipos/${team.id}${seasonQuery}`}
             >
               <Crest team={team} size={44} />
               <span className="teams__item-text">

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApi } from '../../services/useApi.js';
 import { listTeams } from '../../services/teams.js';
 import { listPlayers } from '../../services/players.js';
-import useIsMobile from '../PlayerProfile/useIsMobile.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 
 // Resultados de 02 · Equipos y jugadores, pedidos a la API por tramos.
 //   Escritorio: la página `page` (offset = páginas anteriores).

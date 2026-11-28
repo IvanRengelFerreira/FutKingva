@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx';
 import Button from '../../components/Button/Button.jsx';
 import LoadingState from '../../components/LoadingState/LoadingState.jsx';
@@ -10,7 +9,7 @@ import PlayerHero from './PlayerHero.jsx';
 import PlayerStats from './PlayerStats.jsx';
 import PerformanceChart from './PerformanceChart.jsx';
 import LastMatches from './LastMatches.jsx';
-import useIsMobile from './useIsMobile.js';
+import useIsMobile from '../../hooks/useIsMobile.js';
 import './PlayerProfile.css';
 
 // 04 · Ficha de jugador: cabecera con valoración, indicadores de la temporada, gráfico de
@@ -19,15 +18,17 @@ import './PlayerProfile.css';
 // Diseño: Figma › Mockups › 04 · Ficha de jugador
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=45-221
 
-// key={playerId}: al pasar de un jugador a otro, la página empieza de cero (temporada actual)
+// key={playerId}: al pasar de un jugador a otro, la página empieza de cero.
+// La temporada va en la dirección (?season=2024), como en Árbitros: así 02 · Equipos y jugadores abre la ficha en
+// la temporada que se está viendo; sin ?season, la actual.
 export default function PlayerProfile() {
   const { playerId } = useParams();
   return <PlayerPage key={playerId} playerId={playerId} />;
 }
 
 function PlayerPage({ playerId }) {
-  // undefined = temporada actual (la elige el servidor)
-  const [season, setSeason] = useState();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const season = searchParams.get('season') ?? ''; // '' = temporada actual (la elige el servidor)
   const { data, error, loading, reload } = useApi(
     (signal) => getPlayer(playerId, { query: { season }, signal }),
     [playerId, season],
@@ -37,7 +38,8 @@ function PlayerPage({ playerId }) {
   // 400 (dirección sin número) o 404 (no existe): la página de «no encontrado», no el aviso de error
   if ([400, 404].includes(error?.status)) return <PlayerNotFound playerId={playerId} />;
   if (error) return <ErrorState error={error} title="No se ha podido cargar el jugador" onRetry={reload} />;
-  return <PlayerContent data={data} onSeasonChange={setSeason} />;
+  const changeSeason = (year) => setSearchParams({ season: year }, { replace: true });
+  return <PlayerContent data={data} onSeasonChange={changeSeason} />;
 }
 
 function PlayerContent({ data, onSeasonChange }) {
@@ -54,7 +56,7 @@ function PlayerContent({ data, onSeasonChange }) {
     <section className="page player-profile">
       <Breadcrumbs items={breadcrumbs} />
       <PlayerHero player={player} team={team} stats={stats} ranks={ranks} isMobile={isMobile} />
-      <PlayerStats stats={stats} ranks={ranks} isMobile={isMobile} />
+      <PlayerStats player={player} season={season} stats={stats} ranks={ranks} isMobile={isMobile} />
       <div className="player-profile__columns">
         <PerformanceChart
           player={player}
