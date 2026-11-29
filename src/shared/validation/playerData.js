@@ -90,3 +90,31 @@ export function validatePlayerData({ values, reason } = {}) {
   errors.reason = reasonError(reason);
   return onlyErrors(errors);
 }
+
+// Minutos como mucho por partido (90 + prórroga y descuentos): más que esto es un error al escribir
+export const MAX_MINUTES_PER_MATCH = 130;
+
+/**
+ * Que las cifras cuadren entre sí (no solo cada una en su rango): 1 partido con 9999 minutos o 99 rojas no vale.
+ * stats: TODAS las cifras como quedarían tras guardar ({ matches, minutes, goals, assists, yellowCards, redCards }),
+ * números o null. Devuelve { campo: 'mensaje' } solo con lo que no cuadra.
+ */
+export function validateStatsConsistency(stats = {}) {
+  const { matches, minutes, goals, assists, yellowCards, redCards } = stats;
+  if (!Number.isInteger(matches)) return {};
+  if (matches === 0) {
+    const played = { minutes, goals, assists, yellowCards, redCards };
+    return onlyErrors(
+      Object.fromEntries(
+        Object.entries(played).map(([key, value]) => [key, value > 0 ? 'Sin partidos jugados tiene que ser 0' : null]),
+      ),
+    );
+  }
+  const maxMinutes = matches * MAX_MINUTES_PER_MATCH;
+  const withMatches = `Con ${matches} ${matches === 1 ? 'partido' : 'partidos'}`;
+  return onlyErrors({
+    minutes: minutes > maxMinutes ? `${withMatches} no puede tener más de ${maxMinutes} minutos` : null,
+    yellowCards: yellowCards > matches * 2 ? `${withMatches} no puede tener más de ${matches * 2}` : null,
+    redCards: redCards > matches ? `${withMatches} no puede tener más de ${matches}` : null,
+  });
+}

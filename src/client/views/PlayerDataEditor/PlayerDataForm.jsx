@@ -7,9 +7,8 @@ import Crest from '../../components/Crest/Crest.jsx';
 import FieldError from '../../components/FieldError/FieldError.jsx';
 import { useFormSubmit } from '../../services/useFormSubmit.js';
 import { savePlayerData } from '../../services/playerData.js';
-import { fieldLabel, validatePlayerData } from '../../../shared/validation/playerData.js';
+import { fieldLabel, validatePlayerData, validateStatsConsistency } from '../../../shared/validation/playerData.js';
 import saveIcon from '../../assets/icon-save.svg';
-import { PEDRI_REPORT_ORIGIN } from './changeHistory.js';
 import {
   FORM_FIELDS,
   POSITION_OPTIONS,
@@ -23,10 +22,9 @@ import {
 // La página la vuelve a montar (key) al elegir otro jugador, así que siempre empieza con sus datos guardados.
 // Los errores salen al pulsar «Guardar cambios» y desaparecen al corregir el campo (como en Acceso).
 //   initialData   lo que devuelve GET /api/player-data/players/:id
-//   showReport    enseñar el aviso de Contacto (jugador de ejemplo de Figma)
 //   onDirtyChange avisa a la página de si hay cambios sin guardar
 //   onSaved       se ha guardado: la página recarga el historial
-export default function PlayerDataForm({ initialData, showReport, onDirtyChange, onSaved }) {
+export default function PlayerDataForm({ initialData, onDirtyChange, onSaved }) {
   const [data, setData] = useState(initialData);
   const original = toFormValues(data);
   const [values, setValues] = useState(original);
@@ -38,7 +36,10 @@ export default function PlayerDataForm({ initialData, showReport, onDirtyChange,
   const changedFields = getChangedFields(values, original);
   const changedSet = new Set(changedFields);
   const payload = { values: toPayload(values, changedFields), reason };
-  const errors = changedFields.length ? validatePlayerData(payload) : {};
+  // Cada cifra en su rango y, además, que cuadren entre sí tal como quedarían (mismas reglas que el servidor)
+  const errors = changedFields.length
+    ? { ...validateStatsConsistency({ ...data.stats, ...payload.values }), ...validatePlayerData(payload) }
+    : {};
   const shown = (field) => (submitted ? errors[field] : null) ?? serverFields[field] ?? null;
 
   const changedLabel = changedFields.length === 1 ? 'campo modificado' : 'campos modificados';
@@ -86,8 +87,6 @@ export default function PlayerDataForm({ initialData, showReport, onDirtyChange,
       onSaved();
     }, errors);
   }
-
-  const showOrigin = showReport && !data.edited.yellowCards;
 
   return (
     <form className="player-data__card" onSubmit={handleSubmit} noValidate>
@@ -138,13 +137,6 @@ export default function PlayerDataForm({ initialData, showReport, onDirtyChange,
           />
         </div>
       </div>
-
-      {showOrigin && (
-        <p className="player-data__origin">
-          <span className="player-data__mail" aria-hidden="true" />
-          {PEDRI_REPORT_ORIGIN}
-        </p>
-      )}
 
       <TextField
         label="Motivo del cambio"
