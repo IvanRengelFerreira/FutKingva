@@ -1,0 +1,13 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Favicon: el mismo dibujo que logo.svg (cabecera), sin los estilos de Figma -->
+  <rect x="0.5" y="0.5" width="35" height="35" rx="8.5" fill="url(#bg)" stroke="#F5C542" />
+  <path d="M18 12.96L25.7942 17.46V26.46L18 30.96L10.2058 26.46V17.46L18 12.96Z" fill="white" />
+  <path d="M18 18.36L21.4238 20.8475L20.116 24.8725H15.884L14.5762 20.8475L18 18.36Z" fill="#0B3D2E" />
+  <path d="M11.196 10.584L11.952 5.292L14.976 8.316L18 3.78L21.024 8.316L24.048 5.292L24.804 10.584H11.196Z" fill="#F5C542" />
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="25.7143" y2="25.7143" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B3D2E" />
+      <stop offset="1" stop-color="#0E5A40" />
+    </linearGradient>
+  </defs>
+</svg>
