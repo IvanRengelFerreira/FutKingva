@@ -185,11 +185,52 @@ export function readingMinutes(body) {
   return words === 0 ? 0 : Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
+// Nombre de cada tipo de bloque en los mensajes de error
+const BLOCK_NAMES = {
+  paragraph: 'párrafo',
+  list: 'lista',
+  heading: 'título de sección',
+  quote: 'cita',
+  stats: 'dato destacado',
+  mentions: 'jugadores y equipos relacionados',
+  chart: 'gráfico',
+  player: 'ficha de jugador',
+  image: 'imagen',
+  figure: 'gráfico',
+};
+
+const allSpans = (block) => [
+  ...(Array.isArray(block.spans) ? block.spans : []),
+  ...(Array.isArray(block.items) ? block.items.flatMap((item) => (Array.isArray(item?.spans) ? item.spans : [])) : []),
+];
+
+// Qué le pasa a un bloque que no es válido, dicho para quien escribe (no «el bloque 3 no es válido»)
+function blockProblem(block, position) {
+  const name = BLOCK_NAMES[block?.type];
+  if (!name) return `El bloque ${position} del texto no es válido`;
+  if (block.type === 'mentions' && Array.isArray(block.items) && block.items.length > MENTIONS_MAX) {
+    return `Como mucho puede haber ${MENTIONS_MAX} jugadores y equipos relacionados`;
+  }
+  if (allSpans(block).some((span) => isObject(span) && span.href !== undefined && !isSafeHref(span.href))) {
+    return 'Hay un enlace que no es válido: solo se admiten direcciones http(s):// o de la propia web (#/…)';
+  }
+  if (block.type === 'quote' && typeof block.text === 'string' && block.text.trim().length > QUOTE_MAX) {
+    return `Una cita no puede tener más de ${QUOTE_MAX} caracteres`;
+  }
+  if (block.type === 'heading' && typeof block.text === 'string' && block.text.trim().length > LINE_MAX) {
+    return `Un título de sección no puede tener más de ${LINE_MAX} caracteres`;
+  }
+  if (block.type === 'list' && Array.isArray(block.items) && block.items.length > LIST_ITEMS_MAX) {
+    return `Una lista no puede tener más de ${LIST_ITEMS_MAX} puntos`;
+  }
+  return `El ${name} del bloque ${position} está vacío o no es válido`;
+}
+
 function bodyError(body, publishing) {
   if (!Array.isArray(body)) return 'El texto del artículo no es válido';
   if (body.length > BODY_BLOCKS_MAX) return `El artículo no puede tener más de ${BODY_BLOCKS_MAX} bloques`;
   const wrong = body.findIndex((block) => !isValidBlock(block));
-  if (wrong !== -1) return `El bloque ${wrong + 1} del texto no es válido`;
+  if (wrong !== -1) return blockProblem(body[wrong], wrong + 1);
   if (body.filter((block) => block.type === 'mentions').length > 1) {
     return 'Solo puede haber una lista de jugadores y equipos mencionados';
   }

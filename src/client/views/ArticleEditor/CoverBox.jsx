@@ -1,46 +1,51 @@
-import { useRef, useState } from 'react';
-import Button from '../../components/Button/Button.jsx';
+import TextField from '../../components/TextField/TextField.jsx';
 import Illustration from '../../components/Illustration/Illustration.jsx';
 import { coverProps } from '../../components/Illustration/coverProps.js';
-import uploadIcon from '../../assets/icon-upload.svg';
 
-// Imagen de portada: la ilustración automática (la que se guarda) o una imagen elegida por el editor.
-// La imagen subida solo se ve aquí: todavía no hay servidor de archivos, así que no se guarda.
-// preview: { category, cover, coverTeams } (coverPreview de articleForm.js)
-export default function CoverBox({ preview }) {
+// Portada del artículo: la ilustración de su categoría, que es lo que se guarda y se ve en Análisis.
+// Lo que la completa depende de la categoría (articleForm.js › coverFor):
+//   Táctica → la cifra del hexágono («91 %») · Crónica → el marcador («3 – 0») con los escudos de los dos primeros
+//   equipos relacionados · Previa → los escudos de esos dos equipos · Datos → sus barras (si ya las tenía).
+// No se suben imágenes: la web no tiene servidor de archivos (por eso no hay botón «Subir imagen»).
+// preview: { category, cover, coverTeams } (coverPreview) · cover: form.cover · onChange(cover nuevo)
+const SHORT_MAX = 40;
+
+export default function CoverBox({ preview, cover, onChange }) {
   const { category } = preview;
   const illustration = coverProps(preview);
-  const fileRef = useRef(null);
-  const [coverImage, setCoverImage] = useState(null);
-
-  function uploadCover(event) {
-    const file = event.target.files?.[0];
-    if (file) setCoverImage(URL.createObjectURL(file)); // Solo se ve aquí: no se sube a ningún sitio
-    event.target.value = '';
-  }
 
   return (
     <div className="article-editor__box">
       <h2 className="article-editor__box-title">Imagen de portada</h2>
-      {coverImage ? (
-        <img className="article-editor__cover" src={coverImage} alt="Imagen de portada elegida" />
-      ) : (
-        <Illustration className="article-editor__cover" type={category} {...illustration} />
+      <Illustration className="article-editor__cover" type={category} {...illustration} />
+      {category === 'Táctica' && (
+        <TextField
+          size="sm"
+          label="Cifra de la portada"
+          placeholder="Por ejemplo, 91 %"
+          maxLength={SHORT_MAX}
+          value={cover?.type === 'stat' ? (cover.value ?? '') : ''}
+          onChange={(event) => onChange({ type: 'stat', value: event.target.value })}
+        />
       )}
-      <div className="article-editor__buttons">
-        <Button variant="secondary" className="article-editor__button" onClick={() => fileRef.current.click()}>
-          <img src={uploadIcon} alt="" width="16" height="16" />
-          Subir imagen
-        </Button>
-        <Button
-          variant="tertiary"
-          className="article-editor__button article-editor__button--draft"
-          onClick={() => setCoverImage(null)}
-        >
-          Ilustración auto
-        </Button>
-      </div>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={uploadCover} />
+      {category === 'Crónica' && (
+        <TextField
+          size="sm"
+          label="Marcador de la portada"
+          placeholder="Por ejemplo, 3 – 0"
+          maxLength={SHORT_MAX}
+          hint="Los escudos son los de los dos primeros equipos relacionados"
+          value={cover?.type === 'match' ? (cover.score ?? '') : ''}
+          onChange={(event) =>
+            onChange({ ...(cover?.type === 'match' ? cover : {}), type: 'match', score: event.target.value })
+          }
+        />
+      )}
+      {category === 'Previa' && (
+        <p className="article-editor__cover-hint">
+          Salen los escudos de los dos primeros equipos de «Jugadores y equipos relacionados».
+        </p>
+      )}
     </div>
   );
 }

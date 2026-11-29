@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import { TAG_MAX, TAGS_MAX } from '../../../shared/validation/article.js';
 
-// Etiquetas del artículo: lista con × y botón «+ Añadir» que abre un campo de texto
+// Etiquetas del artículo: lista con × y botón «+ Añadir» que abre un campo de texto.
+// Mismos límites que el servidor: TAGS_MAX etiquetas de TAG_MAX letras, sin repetir (sin mirar mayúsculas).
 export default function TagsField({ tags, onChange }) {
   const [newTag, setNewTag] = useState(null); // null = no se está escribiendo una etiqueta
   const cancelled = useRef(false); // Esc al escribir una etiqueta: no se añade al perder el foco
@@ -12,7 +14,8 @@ export default function TagsField({ tags, onChange }) {
       return;
     }
     const tag = newTag?.trim();
-    if (tag && !tags.includes(tag)) onChange([...tags, tag]);
+    const repeated = tags.some((item) => item.toLowerCase() === tag?.toLowerCase());
+    if (tag && !repeated && tags.length < TAGS_MAX) onChange([...tags, tag]);
     setNewTag(null);
   }
 
@@ -40,7 +43,9 @@ export default function TagsField({ tags, onChange }) {
           </li>
         ))}
         <li>
-          {newTag === null ? (
+          {tags.length >= TAGS_MAX ? (
+            <span className="article-editor__label">Máximo {TAGS_MAX} etiquetas</span>
+          ) : newTag === null ? (
             <button type="button" className="article-editor__add" onClick={() => setNewTag('')}>
               + Añadir
             </button>
@@ -51,6 +56,7 @@ export default function TagsField({ tags, onChange }) {
                 aria-label="Nueva etiqueta"
                 placeholder="Etiqueta + Enter"
                 value={newTag}
+                maxLength={TAG_MAX}
                 onChange={(e) => setNewTag(e.target.value)}
                 onBlur={addTag}
                 onKeyDown={cancelOnEscape}

@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import TextField from '../../components/TextField/TextField.jsx';
 import Avatar from '../../components/Avatar/Avatar.jsx';
-import { figureBlockHtml, imageBlockHtml, playerBlockHtml } from './blockHtml.js';
+import { playerBlockHtml } from './blockHtml.js';
 import { useSuggestions } from './related.js';
 import listIcon from '../../assets/icon-list.svg';
 import quoteIcon from '../../assets/icon-quote.svg';
 import linkIcon from '../../assets/icon-link.svg';
-import imageIcon from '../../assets/icon-image.svg';
-import chartIcon from '../../assets/icon-chart-small.svg';
 import userIcon from '../../assets/icon-user-small.svg';
 import searchIcon from '../../assets/icon-search-small.svg';
 
@@ -47,8 +45,6 @@ export default function EditorToolbar({ formats, commands }) {
         <ToolButton label="Lista" icon={listIcon} onClick={() => command('insertUnorderedList')} />
         <ToolButton label="Cita" icon={quoteIcon} onClick={toggleQuote} />
         <ToolButton label="Enlace" icon={linkIcon} onClick={addLink} />
-        <ToolButton label="Imagen" icon={imageIcon} onClick={() => insertBlock(imageBlockHtml())} />
-        <ToolButton label="Gráfico" icon={chartIcon} onClick={() => insertBlock(figureBlockHtml())} />
         <ToolButton
           label="Jugador"
           icon={userIcon}

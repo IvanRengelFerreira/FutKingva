@@ -55,15 +55,6 @@ export function simpleBlockHtml(kind, title, detail, block) {
   });
 }
 
-/** Hueco de imagen o de gráfico que inserta la barra de herramientas */
-export const imageBlockHtml = () =>
-  simpleBlockHtml('image', 'Imagen', 'Ilustración del artículo', {
-    type: 'image',
-    caption: 'Ilustración del artículo',
-  });
-export const figureBlockHtml = () =>
-  simpleBlockHtml('chart', 'Gráfico', 'Barras por jornada', { type: 'figure', caption: 'Barras por jornada' });
-
 // --- Bloques → HTML ----------------------------------------------------------
 
 function spansToHtml(spans = []) {
