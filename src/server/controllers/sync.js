@@ -1,5 +1,5 @@
-// TEMPORAL: controlador de sincronización manual con football-data.org (20 · Administración).
-// La sincronización automática periódica se implementará en otra tarea.
+// Sincronización manual con football-data.org desde 20 · Administración (botones «Sincronizar»).
+// La automática periódica está en sync/scheduler.js y usa el mismo executeSync.
 
 import { prisma } from '../db.js';
 import { AppError } from '../errors/AppError.js';

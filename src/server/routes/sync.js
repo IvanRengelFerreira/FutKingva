@@ -1,5 +1,5 @@
-// TEMPORAL: rutas de sincronización manual con football-data.org (20 · Administración).
-// Todas exigen rol de administrador. La sincronización automática periódica es otra tarea.
+// Rutas de sincronización manual con football-data.org (20 · Administración). Solo administradores.
+// La automática periódica está en sync/scheduler.js.
 
 import { Router } from 'express';
 import * as sync from '../controllers/sync.js';

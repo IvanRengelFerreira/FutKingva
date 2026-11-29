@@ -54,7 +54,7 @@ export function createApp() {
   app.use('/api/standings', standingsRouter); // Angel · 05 Clasificaciones
   app.use('/api/teams', teamsRouter); // Angel · 03 Ficha de equipo
   app.use('/api/admin', adminRouter); // Ivan · 20 Administración
-  app.use('/api/admin/sync', syncRouter); // Ivan · 20 Administración (TEMPORAL: botones de sincronización)
+  app.use('/api/admin/sync', syncRouter); // Ivan · 20 Administración (botones de sincronización)
   app.use('/api/contact', contactRouter); // Carlota · 16 Contacto
   app.use('/api/player-data', playerDataRouter); // Carlota · 19 Actualizar datos
   app.use('/api/players', playersRouter); // Ivan · 04 Ficha de jugador

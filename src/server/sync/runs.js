@@ -1,5 +1,5 @@
-// TEMPORAL: control de concurrencia y ciclo de vida en sync_runs para las ejecuciones de sincronización.
-// La sincronización automática periódica reutilizará esta lógica en otra tarea.
+// Control de concurrencia y ciclo de vida en sync_runs de cada sincronización, manual (20 · Administración)
+// o automática (sync/scheduler.js).
 
 import { prisma } from '../db.js';
 import { AppError } from '../errors/AppError.js';

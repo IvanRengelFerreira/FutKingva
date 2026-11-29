@@ -109,7 +109,7 @@ async function readJson(response) {
  */
 export function createFootballDataClient(token = process.env.FOOTBALL_ORG_API) {
   if (!token) {
-    throw AppError.badGateway('Falta el token FOOTBALL_ORG_API en la configuración del servidor.');
+    throw AppError.notConfigured('Falta el token FOOTBALL_ORG_API en la configuración del servidor.');
   }
 
   let requests = 0;

@@ -43,6 +43,11 @@ export class AppError extends Error {
     return new AppError(409, 'CONFLICT', message, fields);
   }
 
+  /** Falta algo de la configuración del servidor (p. ej. el token de una API externa) */
+  static notConfigured(message) {
+    return new AppError(503, 'NOT_CONFIGURED', message);
+  }
+
   /** La API externa ha fallado */
   static badGateway(message = 'No se ha podido obtener respuesta del servicio externo') {
     return new AppError(502, 'BAD_GATEWAY', message);
