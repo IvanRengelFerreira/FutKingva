@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import ballIcon from '../../assets/icon-ball.svg';
 import trendIcon from '../../assets/icon-trend.svg';
 
@@ -35,7 +36,14 @@ export default function NotificationList({ notifications, limit }) {
             </span>
             <span className="profile-notifications__text">
               <span className="profile-notifications__title">
-                {notification.title} <span className="profile-notifications__detail">{notification.detail}</span>
+                {notification.link ? (
+                  <Link className="profile-notifications__link" to={notification.link}>
+                    {notification.title}
+                  </Link>
+                ) : (
+                  notification.title
+                )}{' '}
+                <span className="profile-notifications__detail">{notification.detail}</span>
               </span>
               <span className="profile-notifications__time">{notification.time}</span>
             </span>

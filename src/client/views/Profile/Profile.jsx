@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import Tabs from '../../components/Tabs/Tabs.jsx';
 import Avatar from '../../components/Avatar/Avatar.jsx';
 import LoadingState from '../../components/LoadingState/LoadingState.jsx';
@@ -15,6 +15,8 @@ import { FavoriteTeams, FavoritePlayers } from './FavoriteCards.jsx';
 import SavedComparisons from './SavedComparisons.jsx';
 import NotificationList from './NotificationList.jsx';
 import IdealTeamCard from './IdealTeamCard.jsx';
+import SavedArticles from './SavedArticles.jsx';
+import EditProfileForm from './EditProfileForm.jsx';
 import editIcon from '../../assets/icon-edit-gold.svg';
 import logoutIcon from '../../assets/icon-logout-light.svg';
 import './Profile.css';
@@ -25,17 +27,26 @@ const ROLE_LABELS = {
   admin: 'Administrador',
 };
 
-// 12 · Mi perfil (RF3): datos del usuario, favoritos, comparativas guardadas, equipo ideal y notificaciones.
+// 12 · Mi perfil (RF3): datos del usuario, favoritos, comparativas guardadas, equipo ideal, artículos guardados
+// y notificaciones. «Editar perfil» cambia el nombre y la contraseña (PATCH /api/me/profile).
 // Solo con sesión (RequireRole en App.jsx). Los datos del perfil llegan de GET /api/me/profile; los favoritos,
 // las comparativas y el equipo ideal, de /api/me/* a través de UserDataContext. Espera a todos antes de pintar.
-// Pestaña Favoritos: el resumen del mockup (todo); las demás enseñan solo su bloque.
+// Pestaña Favoritos: el resumen del mockup (todo); las demás enseñan solo su bloque. Se puede abrir en otra
+// pestaña con <Link to="/perfil" state={{ tab: 'notifications' }}> (la campana lo hace).
 // Diseño: Figma › Mockups › 12 · Mi perfil
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=56-781
 export default function Profile() {
   const { user } = useSession();
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const handleLogout = useLogout();
-  const [tab, setTab] = useState('favorites');
+  const location = useLocation();
+  const [tab, setTab] = useState(location.state?.tab ?? 'favorites');
+  // «Ver todas» de la campana estando ya en Mi perfil: cambia la pestaña sin volver a montar la página
+  const [lastState, setLastState] = useState(location.state);
+  if (location.state !== lastState) {
+    setLastState(location.state);
+    if (location.state?.tab) setTab(location.state.tab);
+  }
   const {
     favoriteTeams,
     favoritePlayers,
@@ -62,7 +73,8 @@ export default function Profile() {
     loading: profileLoading,
     reload: reloadProfile,
   } = useApi((signal) => getProfile({ signal }), [user.id]);
-  const [editNotice, setEditNotice] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editNotice, setEditNotice] = useState('');
 
   if (profileLoading || favoritesLoading || comparisonsLoading || idealTeamLoading) {
     return <LoadingState label="Cargando perfil…" />;
@@ -83,6 +95,7 @@ export default function Profile() {
     { id: 'favorites', label: 'Favoritos' },
     { id: 'comparisons', label: <Short long="Comparativas guardadas" short="Comparativas" /> },
     { id: 'ideal', label: <Short long="Mi equipo ideal" short="Equipo ideal" /> },
+    { id: 'saved', label: <Short long="Artículos guardados" short="Guardados" /> },
     {
       id: 'notifications',
       label: (
@@ -99,6 +112,14 @@ export default function Profile() {
   ];
 
   const hasIdealTeam = idealTeam.players.some((slot) => slot.playerId);
+
+  // Borrar una comparativa no se puede deshacer: se pregunta antes
+  function confirmRemoveComparison(id) {
+    const comparison = comparisons.find((item) => item.id === id);
+    if (window.confirm(`¿Eliminar la comparativa «${comparison?.name ?? ''}»? No se puede deshacer.`)) {
+      removeComparison(id);
+    }
+  }
 
   return (
     <section className="page profile">
@@ -137,7 +158,15 @@ export default function Profile() {
           </div>
         </dl>
         <div className="profile-hero__actions">
-          <button type="button" className="profile__outline-button" onClick={() => setEditNotice(true)}>
+          <button
+            type="button"
+            className="profile__outline-button"
+            aria-expanded={editing}
+            onClick={() => {
+              setEditing(true);
+              setEditNotice('');
+            }}
+          >
             <img src={editIcon} alt="" width="16" height="16" />
             Editar perfil
           </button>
@@ -146,12 +175,22 @@ export default function Profile() {
             Cerrar sesión
           </button>
         </div>
-        {editNotice && (
-          <p className="profile-hero__notice" role="status">
-            La edición de perfil todavía no está disponible.
-          </p>
-        )}
+        <p className="profile-hero__notice" role="status">
+          {editNotice}
+        </p>
       </header>
+
+      {editing && (
+        <EditProfileForm
+          profile={profile}
+          onCancel={() => setEditing(false)}
+          onSaved={(saved, passwordChanged) => {
+            setEditing(false);
+            setEditNotice(passwordChanged ? 'Perfil y contraseña actualizados' : 'Perfil actualizado');
+            reloadProfile();
+          }}
+        />
+      )}
 
       <Tabs label="Secciones de mi perfil" tabs={tabs} active={tab} onChange={setTab} />
 
@@ -180,7 +219,7 @@ export default function Profile() {
                 >
                   <NewComparisonLink />
                 </SectionHeader>
-                <SavedComparisons comparisons={comparisons} onRemove={removeComparison} />
+                <SavedComparisons comparisons={comparisons} onRemove={confirmRemoveComparison} />
               </section>
 
               <section
@@ -209,7 +248,7 @@ export default function Profile() {
           <SectionHeader id="profile-comparisons-tab-title" title="Comparativas guardadas">
             <NewComparisonLink />
           </SectionHeader>
-          <SavedComparisons comparisons={comparisons} onRemove={removeComparison} />
+          <SavedComparisons comparisons={comparisons} onRemove={confirmRemoveComparison} />
         </section>
       )}
 
@@ -217,6 +256,13 @@ export default function Profile() {
         <section className="profile__section profile__section--narrow" aria-labelledby="profile-ideal-tab-title">
           <SectionHeader id="profile-ideal-tab-title" title="Mi equipo ideal" />
           <IdealTeamCard team={idealTeam} />
+        </section>
+      )}
+
+      {tab === 'saved' && (
+        <section className="profile__section" aria-labelledby="profile-saved-tab-title">
+          <SectionHeader id="profile-saved-tab-title" title="Artículos guardados" />
+          <SavedArticles />
         </section>
       )}
 

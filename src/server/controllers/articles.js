@@ -346,6 +346,18 @@ async function loadPlayers(ids) {
   );
 }
 
+/** Tarjetas de los artículos publicados con esos ids, en el mismo orden (para 12 · Mi perfil, guardados) */
+export async function publishedCards(ids) {
+  if (ids.length === 0) return [];
+  const rows = await prisma.articles.findMany({
+    where: { id: { in: ids }, ...publishedNow() },
+    select: ARTICLE_FIELDS,
+  });
+  const teams = await loadTeams(coverTeamIds(rows));
+  const byId = new Map(rows.map((row) => [row.id, articleCard(row, teams)]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
+}
+
 // --- Ayudas: forma de las respuestas -----------------------------------------
 
 function statusOf(article, now = new Date()) {

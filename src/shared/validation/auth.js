@@ -1,4 +1,5 @@
-// Reglas de los formularios de 14 · Acceso (RF1). Las usan los dos lados con el mismo código:
+// Reglas de los formularios de 14 · Acceso (RF1) y de «Editar perfil» de 12 · Mi perfil.
+// Las usan los dos lados con el mismo código:
 //   cliente:  views/Access (enseña el error junto al campo antes de enviar)
 //   servidor: routes/auth.js con validate() (400 con los mismos mensajes: el servidor nunca se fía del cliente)
 //
@@ -69,5 +70,24 @@ export function validateRegister({ name, email, password, repeat, accepted } = {
     password: passwordError(password),
     repeat: text(repeat) !== text(password) ? 'Las contraseñas no coinciden' : null,
     accepted: accepted !== true ? 'Tienes que aceptar las condiciones para crear la cuenta' : null,
+  });
+}
+
+function currentPasswordError(password) {
+  if (!text(password)) return 'Escribe tu contraseña actual';
+  return loginPasswordError(password);
+}
+
+/**
+ * Editar perfil (12 · Mi perfil): { name, currentPassword, newPassword, repeat }
+ * El nombre siempre; la contraseña solo si se rellena alguno de sus campos (entonces hacen falta los tres).
+ */
+export function validateProfileUpdate({ name, currentPassword, newPassword, repeat } = {}) {
+  const changesPassword = Boolean(text(currentPassword) || text(newPassword) || text(repeat));
+  return onlyErrors({
+    name: nameError(name),
+    currentPassword: changesPassword ? currentPasswordError(currentPassword) : null,
+    newPassword: changesPassword ? passwordError(newPassword) : null,
+    repeat: changesPassword && text(repeat) !== text(newPassword) ? 'Las contraseñas no coinciden' : null,
   });
 }
