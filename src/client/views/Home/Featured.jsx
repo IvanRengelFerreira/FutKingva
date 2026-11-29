@@ -3,16 +3,20 @@ import ArticleCard from '../../components/ArticleCard/ArticleCard.jsx';
 import Avatar from '../../components/Avatar/Avatar.jsx';
 import Rating from '../../components/Rating/Rating.jsx';
 import Button from '../../components/Button/Button.jsx';
+import Crest from '../../components/Crest/Crest.jsx';
 import { useSession } from '../../context/SessionContext.jsx';
+import { useUserData } from '../../context/UserDataContext.jsx';
 import { numericDate } from '../../services/format.js';
 
 // Columna «Destacados»: análisis destacado, jugador de la jornada y «Tus favoritos».
 // Si no hay artículo publicado o jugador de la jornada en la BD, ese bloque no se pinta.
-// «Tus favoritos» cambia con la sesión: un invitado ve la llamada a iniciar sesión; con sesión, un acceso a equipos y jugadores.
+// «Tus favoritos» cambia con la sesión: un invitado ve la llamada a iniciar sesión; con sesión, sus equipos favoritos
+// (o, si todavía no sigue ninguno, un acceso a Equipos y jugadores).
+// showTopScorer = false con un chip de otra liga: el jugador de la jornada es de LaLiga.
 // Diseño: Figma › Mockups › 01 · Inicio › Destacados (escritorio 420 px, móvil 358 px)
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=40-150
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=41-260
-export default function Featured({ article, topScorer }) {
+export default function Featured({ article, topScorer, showTopScorer = true }) {
   return (
     <aside className="home-featured" aria-labelledby="home-featured-title">
       <h2 id="home-featured-title" className="home-section-header__title">
@@ -32,7 +36,7 @@ export default function Featured({ article, topScorer }) {
         />
       )}
 
-      {topScorer ? <TopScorerCard player={topScorer} /> : <EmptyTopScorerCard />}
+      {showTopScorer && (topScorer ? <TopScorerCard player={topScorer} /> : <EmptyTopScorerCard />)}
 
       <Favorites />
     </aside>
@@ -84,15 +88,36 @@ function TopScorerCard({ player }) {
   );
 }
 
+const FAVORITES_SHOWN = 3;
+
 function Favorites() {
   const { user } = useSession();
+  const { favoriteTeamItems = [] } = useUserData() ?? {};
+  const teams = favoriteTeamItems.slice(0, FAVORITES_SHOWN);
 
   return (
     <section className="home-favorites" aria-labelledby="home-favorites-title">
       <h3 id="home-favorites-title" className="home-favorites__title">
         Tus favoritos
       </h3>
-      {user ? (
+      {user && teams.length > 0 ? (
+        <>
+          <ul className="home-favorites__list">
+            {teams.map((team) => (
+              <li key={team.id}>
+                <Link className="home-favorites__team" to={`/equipos/${team.id}`}>
+                  <Crest team={team} size={28} />
+                  <span>{team.name}</span>
+                  {team.position != null && <span className="home-favorites__meta">{team.position}.º</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Button variant="secondary" to="/perfil" className="home-favorites__button">
+            Ver mis favoritos
+          </Button>
+        </>
+      ) : user ? (
         <>
           <p className="home-favorites__text">
             <span className="home__desktop">

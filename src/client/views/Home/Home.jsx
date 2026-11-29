@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import MatchCard from '../../components/MatchCard/MatchCard.jsx';
 import StandingsTable from '../../components/StandingsTable/StandingsTable.jsx';
 import LoadingState from '../../components/LoadingState/LoadingState.jsx';
@@ -12,6 +12,7 @@ import Featured from './Featured.jsx';
 import { toResultRow, toUpcomingRow } from './matchRows.js';
 import { COMPETITION_FILTERS, STANDINGS_COMPETITION, matchesFilter } from './filters.js';
 import { useLiveHome } from './useLiveHome.js';
+import { onConnectionChange } from '../../services/realtime.js';
 import './Home.css';
 
 const RESULTS_SHOWN = 6; // Escritorio; en móvil se ven 4
@@ -29,7 +30,19 @@ export default function Home() {
   const { data, error, loading, reload } = useApi((signal) => getHome({ signal }), []);
   const liveData = useLiveHome(data);
 
-  if (loading) return <LoadingState label="Cargando inicio…" />;
+  // Si la conexión en directo se corta y vuelve, lo que pasó mientras tanto no ha llegado: se pide todo de nuevo
+  useEffect(() => {
+    let wasDown = false;
+    return onConnectionChange((connected) => {
+      if (!connected) wasDown = true;
+      else if (wasDown) {
+        wasDown = false;
+        reload();
+      }
+    });
+  }, [reload]);
+
+  if (loading && !data) return <LoadingState label="Cargando inicio…" />;
   if (error) return <ErrorState error={error} title="No se ha podido cargar el inicio" onRetry={reload} />;
   return <HomeContent data={liveData ?? data} />;
 }
@@ -46,7 +59,7 @@ function HomeContent({ data }) {
   const results = visible(data.latestResults).slice(0, RESULTS_SHOWN).map(toResultRow);
   const upcoming = visible(data.upcomingMatches).slice(0, UPCOMING_SHOWN).map(toUpcomingRow);
   const showsSeason = !filtered || activeFilter.competition === STANDINGS_COMPETITION;
-  // La clasificación y la jornada son de LaLiga: con otra competición elegida no se muestran
+  // La clasificación, la jornada y el jugador de la jornada son de LaLiga: con otra competición no se muestran
   const standings = showsSeason ? data.standings : [];
 
   return (
@@ -96,7 +109,7 @@ function HomeContent({ data }) {
           </section>
         </div>
 
-        <Featured article={data.featuredArticle} topScorer={data.topScorerOfRound} />
+        <Featured article={data.featuredArticle} topScorer={data.topScorerOfRound} showTopScorer={showsSeason} />
       </div>
     </section>
   );
