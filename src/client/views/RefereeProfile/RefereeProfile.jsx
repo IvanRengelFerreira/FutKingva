@@ -11,6 +11,8 @@ import RefereeHero from './RefereeHero.jsx';
 import RefereeCardsChart from './RefereeCardsChart.jsx';
 import RefereeMatches from './RefereeMatches.jsx';
 import './RefereeProfile.css';
+import SeasonNotFound from '../../components/SeasonNotFound/SeasonNotFound.jsx';
+import { isSeasonError } from '../../utils/season.js';
 
 // 07 · Ficha de árbitro: cabecera con sus tarjetas por partido frente a la media de LaLiga, indicadores,
 // gráfico de tarjetas por jornada (BarChart de Ivan: amarillas + rojas apiladas) y últimos partidos dirigidos.
@@ -31,8 +33,11 @@ export default function RefereeProfile() {
     [refereeId, season],
   );
 
-  if (loading) return <LoadingState label="Cargando árbitro…" />;
+  // Solo la primera carga: al cambiar de temporada se sigue viendo la ficha hasta que llegan los datos nuevos
+  if (loading && !data) return <LoadingState label="Cargando árbitro…" />;
   // 400 (dirección sin número) o 404 (no existe): la página de «no encontrado», no el aviso de error
+  // ?season=abc o un año sin datos: la ficha existe, lo que falla es la temporada
+  if (isSeasonError(error)) return <SeasonNotFound to={`/arbitros/${refereeId}`} />;
   if ([400, 404].includes(error?.status)) return <RefereeNotFound />;
   if (error) return <ErrorState error={error} title="No se ha podido cargar el árbitro" onRetry={reload} />;
 

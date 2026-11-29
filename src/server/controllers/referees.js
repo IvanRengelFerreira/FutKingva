@@ -14,10 +14,11 @@
 // árbitro tiene cifras. La respuesta dice siempre de qué temporada es (season.label). Al pedir con ?season
 // una temporada sin estadísticas, el listado llega vacío y la ficha con stats a null (no es un error).
 //
-// Partidos, amarillas y penaltis salen de referee_season_stats y las amarillas de cada partido, de appearances
-// (cuadran entre sí). Las rojas, en cambio, se cuentan en match_events (RED_CARD; la doble amarilla va aparte,
-// como en referee_season_stats): en 2025/26 la importación dejó las rojas a 0 en esas dos tablas y en las
-// demás temporadas coinciden.
+// Las cifras de cada árbitro se calculan con los partidos terminados (no simulados) de la temporada:
+// partidos, amarillas (appearances), rojas (match_events RED_CARD; la doble amarilla va aparte) y penaltis
+// (PENALTY_GOAL + MISSED_PENALTY). Así cuadran siempre con la lista de partidos de la ficha, también cuando la
+// temporada en juego tiene partidos nuevos que aún no están en referee_season_stats (en las temporadas cerradas
+// dan exactamente lo mismo que esa tabla). referee_season_stats solo decide qué temporadas tienen cifras.
 
 import { prisma } from '../db.js';
 import { AppError } from '../errors/AppError.js';
@@ -42,13 +43,11 @@ export async function list(req, res) {
   const seasons = await findStatsSeasons();
   const { season, isCurrent } = await resolveRefereeSeason(req.query.season, seasons);
 
-  const [rows, redCards] = await Promise.all([
-    prisma.referee_season_stats.findMany({ where: { season_id: season.id }, include: { referees: true } }),
-    findRedCardsByReferee(season.id),
-  ]);
+  const stats = await findSeasonStats(season.id);
+  const rows = await prisma.referees.findMany({ where: { id: { in: [...stats.keys()] } } });
   const referees = rows
-    .filter((row) => matchesName(row.referees.name, row.referees.short_name))
-    .map((row) => ({ ...refereeSummary(row.referees), ...seasonStats(row, redCards) }))
+    .filter((referee) => matchesName(referee.name, referee.short_name))
+    .map((referee) => ({ ...refereeSummary(referee), ...stats.get(referee.id) }))
     .sort(REFEREE_ORDERS[sort]);
 
   res.json({
@@ -58,7 +57,7 @@ export async function list(req, res) {
     offset,
     season: { ...seasonSummary(season), isCurrent },
     seasons,
-    leagueCardsPerMatch: leagueAverage(rows, redCards),
+    leagueCardsPerMatch: leagueAverage(stats),
   });
 }
 
@@ -68,7 +67,12 @@ function byStat(field) {
     valueOf(b, field) - valueOf(a, field) || valueOf(b, 'cardsPerMatch') - valueOf(a, 'cardsPerMatch') || byName(a, b);
 }
 
+// En el orden por tarjetas por partido, un árbitro con muy pocos partidos (1 partido con 6 tarjetas = 6,0) no
+// sube arriba del todo: con menos de MIN_MATCHES_FOR_AVERAGE partidos va detrás de los demás
+const MIN_MATCHES_FOR_AVERAGE = 3;
+
 function valueOf(referee, field) {
+  if (field === 'cardsPerMatch' && (referee.matches ?? 0) < MIN_MATCHES_FOR_AVERAGE) return -1;
   return referee[field] ?? -1;
 }
 
@@ -81,19 +85,14 @@ export async function detail(req, res) {
   const defaultSeasons = seasons.length > 0 ? seasons : await findStatsSeasons();
   const { season, isCurrent } = await resolveRefereeSeason(req.query.season, defaultSeasons);
 
-  const [rows, redCards, matches] = await Promise.all([
-    prisma.referee_season_stats.findMany({ where: { season_id: season.id } }),
-    findRedCardsByReferee(season.id),
-    findRefereeMatches(season.id, id),
-  ]);
-  const own = rows.find((row) => row.referee_id === id);
+  const [stats, matches] = await Promise.all([findSeasonStats(season.id), findRefereeMatches(season.id, id)]);
 
   res.json({
     referee: refereeProfile(referee),
     season: { ...seasonSummary(season), isCurrent },
     seasons,
-    stats: own ? seasonStats(own, redCards) : null,
-    leagueCardsPerMatch: leagueAverage(rows, redCards),
+    stats: stats.get(id) ?? null,
+    leagueCardsPerMatch: leagueAverage(stats),
     matches,
   });
 }
@@ -130,31 +129,45 @@ function refereeProfile(referee) {
   return { ...refereeSummary(referee), nationality: referee.nationality, firstSeason: referee.first_season };
 }
 
-/** Rojas de la temporada por árbitro (Map de referee_id → rojas), contadas en match_events */
-async function findRedCardsByReferee(seasonId) {
-  const events = await prisma.match_events.findMany({
-    where: {
-      type: 'RED_CARD',
-      matches: { season_id: seasonId, referee_id: { not: null }, status: 'FINISHED', is_simulated: false },
-    },
-    select: { matches: { select: { referee_id: true } } },
-  });
-  const redCards = new Map();
-  for (const { matches } of events) {
-    redCards.set(matches.referee_id, (redCards.get(matches.referee_id) ?? 0) + 1);
-  }
-  return redCards;
-}
-
-function seasonStats(row, redCards) {
-  const reds = redCards.get(row.referee_id) ?? 0;
-  return {
-    matches: row.matches,
-    yellowCards: row.yellow_cards,
-    redCards: reds,
-    penalties: row.penalties,
-    cardsPerMatch: cardsPerMatch(row.yellow_cards + reds, row.matches),
-  };
+/**
+ * Cifras de la temporada de cada árbitro, calculadas con sus partidos terminados (Map referee_id → cifras):
+ * { matches, yellowCards, redCards, penalties, cardsPerMatch }
+ */
+async function findSeasonStats(seasonId) {
+  const rows = await prisma.$queryRaw`
+    SELECT m.referee_id,
+           COUNT(*)::int                       AS matches,
+           COALESCE(SUM(y.yellow_cards), 0)::int AS yellow_cards,
+           COALESCE(SUM(e.red_cards), 0)::int    AS red_cards,
+           COALESCE(SUM(e.penalties), 0)::int    AS penalties
+    FROM matches m
+    LEFT JOIN (
+      SELECT match_id, SUM(yellow_cards) AS yellow_cards FROM appearances GROUP BY match_id
+    ) y ON y.match_id = m.id
+    LEFT JOIN (
+      SELECT match_id,
+             COUNT(*) FILTER (WHERE type = 'RED_CARD')                           AS red_cards,
+             COUNT(*) FILTER (WHERE type IN ('PENALTY_GOAL', 'MISSED_PENALTY')) AS penalties
+      FROM match_events GROUP BY match_id
+    ) e ON e.match_id = m.id
+    WHERE m.season_id = ${seasonId}
+      AND m.referee_id IS NOT NULL
+      AND m.status = 'FINISHED'
+      AND NOT m.is_simulated
+    GROUP BY m.referee_id
+  `;
+  return new Map(
+    rows.map((row) => [
+      row.referee_id,
+      {
+        matches: row.matches,
+        yellowCards: row.yellow_cards,
+        redCards: row.red_cards,
+        penalties: row.penalties,
+        cardsPerMatch: cardsPerMatch(row.yellow_cards + row.red_cards, row.matches),
+      },
+    ]),
+  );
 }
 
 function cardsPerMatch(cards, matches) {
@@ -162,9 +175,13 @@ function cardsPerMatch(cards, matches) {
 }
 
 /** Media de la liga: todas las tarjetas de la temporada entre todos los partidos arbitrados */
-function leagueAverage(rows, redCards) {
-  const cards = rows.reduce((sum, row) => sum + row.yellow_cards + (redCards.get(row.referee_id) ?? 0), 0);
-  const matches = rows.reduce((sum, row) => sum + row.matches, 0);
+function leagueAverage(stats) {
+  let cards = 0;
+  let matches = 0;
+  for (const row of stats.values()) {
+    cards += row.yellowCards + row.redCards;
+    matches += row.matches;
+  }
   return cardsPerMatch(cards, matches);
 }
 
