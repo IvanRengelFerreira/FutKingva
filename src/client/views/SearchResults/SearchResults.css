@@ -435,3 +435,9 @@ a.search-results__see:hover {
     font-size: 12px;
   }
 }
+
+.search-results__empty-tab {
+  padding: 32px 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
