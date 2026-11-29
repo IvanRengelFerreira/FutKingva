@@ -11,8 +11,8 @@ import Illustration from '../Illustration/Illustration.jsx';
 // Diseño: Figma › Mockups › 08 · Análisis (tarjetas de «Últimos análisis», escritorio y móvil)
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=52-575
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=52-762
-// Uso: con un artículo de ARTICLES (mockData.js)
-//   <ArticleCard article={getArticle('barca-ocho-de-ocho')} />
+// Uso: con un artículo de la API, cardProps lo pasa a estas props (cardProps.js)
+//   <ArticleCard {...cardProps(article)} />
 //   <ArticleCard article={article} excerpt="El 3 – 0 al Getafe…" illustration={{ score: '3 – 0', caption: "FINAL · 90+2'" }} />
 //   <ArticleCard article={article} layout="compact" />
 //   <ArticleCard article={article} minimal />   → solo ilustración, etiqueta y titular («Análisis relacionados» de 09)
@@ -32,6 +32,7 @@ export default function ArticleCard({
   const compact = layout === 'compact';
   // En la lista de móvil la fecha va corta: 14/10/2026 → 14/10
   const shownDate = compact && date ? date.slice(0, 5) : date;
+  const meta = [author, shownDate].filter(Boolean).join(' · ');
 
   return (
     <article className={`article-card article-card--${layout} ${className}`.trim()}>
@@ -43,18 +44,21 @@ export default function ArticleCard({
       />
 
       <div className="article-card__body">
-        <Tag category={category} />
+        {category && <Tag category={category} />}
         <h3 className="article-card__title">
-          <Link className="article-card__link" to={href}>{title}</Link>
+          <Link className="article-card__link" to={href}>
+            {title}
+          </Link>
         </h3>
         {!compact && !minimal && excerpt && <p className="article-card__excerpt">{excerpt}</p>}
         {!minimal && (
           <div className="article-card__footer">
-            <span className="article-card__meta">
-              {author}
-              {shownDate && ` · ${shownDate}`}
-            </span>
-            {!compact && <span className="article-card__more" aria-hidden="true">Leer →</span>}
+            <span className="article-card__meta">{meta}</span>
+            {!compact && (
+              <span className="article-card__more" aria-hidden="true">
+                Leer →
+              </span>
+            )}
           </div>
         )}
       </div>

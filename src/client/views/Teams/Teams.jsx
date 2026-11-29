@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { useUserData } from '../../context/UserDataContext.jsx';
 import Tabs from '../../components/Tabs/Tabs.jsx';
-import TextField from '../../components/TextField/TextField.jsx';
-import Select from '../../components/Select/Select.jsx';
+import LeagueSeasonFilters from '../../components/LeagueSeasonFilters/LeagueSeasonFilters.jsx';
 import Button from '../../components/Button/Button.jsx';
 import Pagination from '../../components/Pagination/Pagination.jsx';
-import { SEASON } from '../../data/mockData.js';
-import { TEAM_SORTS, PLAYER_SORTS, getTeamRows, getPlayerRows } from './teamsData.js';
+import LoadingState from '../../components/LoadingState/LoadingState.jsx';
+import ErrorState from '../../components/ErrorState/ErrorState.jsx';
+import { useTeamsResults } from './useTeamsResults.js';
+import { useDebouncedSearch } from './useDebouncedSearch.js';
 import TeamGrid from './TeamGrid.jsx';
 import PlayerList from './PlayerList.jsx';
-import searchIcon from '../../assets/icon-search-small.svg';
 import './Teams.css';
 
 // 02 · Equipos y jugadores: buscador y fichas de equipos y jugadores (RF2).
 // Pestaña Equipos: rejilla de tarjetas (escudo, puesto, puntos, forma, «Ver ficha») con paginación;
 // en móvil, lista con «Cargar más». Pestaña Jugadores: tabla (tarjetas en móvil).
-// El buscador filtra mientras se escribe (sin tildes ni mayúsculas). Solo hay datos de LaLiga 2026/27,
-// así que los desplegables de liga y temporada tienen una sola opción.
+// Los datos son de la API (GET /api/teams y /api/players): el servidor busca, ordena y pagina. El buscador
+// pide mientras se escribe (sin tildes ni mayúsculas). Solo hay datos de LaLiga, así que el desplegable de liga
+// tiene una sola opción; el de temporada trae las de la API (por defecto la actual) y se mantiene al cambiar
+// de pestaña. En Jugadores salen solo los de la plantilla de esa temporada.
 // La estrella marca un equipo como favorito (sale en Mi perfil); sin sesión lleva a Acceso y al entrar vuelve aquí.
 // Diseño: Figma › Mockups › 02 · Equipos y jugadores
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=43-87
@@ -26,54 +28,53 @@ const TABS = [
   { id: 'players', label: 'Jugadores' },
 ];
 
-const PER_PAGE = { teams: 12, players: 10 };
-const MOBILE_STEP = 7; // «Cargar más» en móvil
+// Los valores son los de ?sort= en la API; el primero de cada lista es el de partida
+const SORTS = {
+  teams: [
+    { value: 'standings', label: 'Clasificación' },
+    { value: 'name', label: 'Nombre' },
+    { value: 'goals', label: 'Goles a favor' },
+  ],
+  players: [
+    { value: 'rating', label: 'Valoración' },
+    { value: 'goals', label: 'Goles' },
+    { value: 'assists', label: 'Asistencias' },
+    { value: 'name', label: 'Nombre' },
+  ],
+};
+
+const NOUNS = {
+  teams: { one: 'equipo', many: 'equipos' },
+  players: { one: 'jugador', many: 'jugadores' },
+};
+
+const LALIGA_TEAMS = 20;
 
 export default function Teams() {
   const [tab, setTab] = useState('teams');
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState({ teams: TEAM_SORTS[0].value, players: PLAYER_SORTS[0].value });
-  const [page, setPage] = useState(1);
-  const [mobileCount, setMobileCount] = useState(MOBILE_STEP);
-  const { favoriteTeams: favorites, toggleFavoriteTeam } = useUserData();
+  const [sort, setSort] = useState({ teams: SORTS.teams[0].value, players: SORTS.players[0].value });
+  const [season, setSeason] = useState(''); // '' = la que elija la API (la actual)
+  const { query, search, changeQuery, clearQuery } = useDebouncedSearch();
+  const results = useTeamsResults({ tab, season, search, sort: sort[tab] });
+  const { data } = results;
 
-  const rows = tab === 'teams' ? getTeamRows(query, sort.teams) : getPlayerRows(query, sort.players);
-  const totalPages = Math.ceil(rows.length / PER_PAGE[tab]);
-  const pageRows = rows.slice((page - 1) * PER_PAGE[tab], page * PER_PAGE[tab]);
-  const mobileRows = rows.slice(0, mobileCount);
-
-  // Al cambiar de pestaña, de búsqueda o de orden se vuelve al principio
-  function resetPaging() {
-    setPage(1);
-    setMobileCount(MOBILE_STEP);
-  }
-
+  // Cada pestaña empieza sin búsqueda
   function changeTab(value) {
     setTab(value);
-    setQuery('');
-    resetPaging();
-  }
-
-  function changeQuery(value) {
-    setQuery(value);
-    resetPaging();
+    clearQuery();
   }
 
   function changeSort(event) {
     setSort({ ...sort, [tab]: event.target.value });
-    resetPaging();
   }
-
-  const toggleFavorite = toggleFavoriteTeam;
-
-  const noun = tab === 'teams' ? (rows.length === 1 ? 'equipo' : 'equipos') : (rows.length === 1 ? 'jugador' : 'jugadores');
 
   return (
     <section className="page teams">
       <header className="page-header">
         <div className="page-header__text">
           <p className="page-header__eyebrow">
-            Temporada {SEASON}<span className="teams__desktop"> · LaLiga · 20 equipos</span>
+            {data ? `Temporada ${data.season.label}` : 'LaLiga'}
+            {data && <span className="teams__desktop"> · LaLiga · {LALIGA_TEAMS} equipos</span>}
           </p>
           <h1 className="page-header__title">Equipos y jugadores</h1>
           <p className="page-header__subtitle">
@@ -85,65 +86,91 @@ export default function Teams() {
 
       <Tabs label="Equipos o jugadores" tabs={TABS} active={tab} onChange={changeTab} />
 
-      <form className="teams__filters" role="search" onSubmit={(event) => event.preventDefault()}>
-        <TextField
-          className="teams__search"
-          size="sm"
-          label="Buscar por nombre"
-          hideLabel
-          icon={searchIcon}
-          placeholder="Buscar por nombre…"
-          value={query}
-          onChange={(event) => changeQuery(event.target.value)}
-        />
-        {/* Escritorio «Liga: LaLiga» / «Temporada 2026/27»; móvil, textos cortos como en el mockup */}
-        <Select className="teams__filter teams__desktop-block" size="sm" label="Liga" hideLabel options={[{ value: 'laliga', label: 'Liga: LaLiga' }]} />
-        <Select className="teams__filter teams__desktop-block" size="sm" label="Temporada" hideLabel options={[{ value: SEASON, label: `Temporada ${SEASON}` }]} />
-        <Select className="teams__filter teams__mobile-flex" size="sm" label="Liga" hideLabel options={[{ value: 'laliga', label: 'LaLiga' }]} />
-        <Select className="teams__filter teams__mobile-flex" size="sm" label="Temporada" hideLabel options={[{ value: SEASON, label: SEASON }]} />
-        <Select
-          className="teams__filter teams__filter--sort"
-          size="sm"
-          label="Ordenar"
-          hideLabel
-          options={(tab === 'teams' ? TEAM_SORTS : PLAYER_SORTS).map((item) => ({ value: item.value, label: `Ordenar: ${item.label}` }))}
-          value={sort[tab]}
-          onChange={changeSort}
-        />
-        <Button type="submit" className="teams__submit">Buscar</Button>
-      </form>
+      <LeagueSeasonFilters
+        classPrefix="teams"
+        searchLabel="Buscar por nombre"
+        query={query}
+        onQueryChange={changeQuery}
+        seasons={results.seasons}
+        shownSeason={results.shownSeason}
+        season={season}
+        onSeasonChange={setSeason}
+        sortOptions={SORTS[tab].map((item) => ({ value: item.value, label: `Ordenar: ${item.label}` }))}
+        sortValue={sort[tab]}
+        onSortChange={changeSort}
+      />
 
       <div className="teams__summary">
         <p className="teams__count" aria-live="polite">
-          {rows.length} {noun} en LaLiga
+          {data && `${data.total} ${data.total === 1 ? NOUNS[tab].one : NOUNS[tab].many} en LaLiga`}
         </p>
         {query.trim() && (
-          <button type="button" className="teams__chip" onClick={() => changeQuery('')} aria-label={`Quitar la búsqueda «${query}»`}>
+          <button
+            type="button"
+            className="teams__chip"
+            onClick={clearQuery}
+            aria-label={`Quitar la búsqueda «${query}»`}
+          >
             «{query}» ×
           </button>
         )}
       </div>
 
-      {rows.length === 0 ? (
-        <p className="teams__empty">No hay {tab === 'teams' ? 'equipos' : 'jugadores'} que coincidan con «{query}».</p>
-      ) : tab === 'teams' ? (
-        <TeamGrid
-          rows={pageRows}
-          mobileRows={mobileRows}
-          favorites={favorites}
-          onToggleFavorite={toggleFavorite}
-        />
-      ) : (
-        <PlayerList rows={pageRows} mobileRows={mobileRows} />
-      )}
+      <Results tab={tab} results={results} />
 
-      <Pagination className="teams__desktop-flex" page={page} totalPages={totalPages} onChange={setPage} />
+      <Pagination
+        className="teams__desktop-flex"
+        page={results.page}
+        totalPages={results.totalPages}
+        onChange={results.setPage}
+      />
 
-      {mobileCount < rows.length && (
-        <Button variant="tertiary" className="teams__more teams__mobile-flex" onClick={() => setMobileCount(mobileCount + MOBILE_STEP)}>
+      {results.hasMore && (
+        <Button
+          variant="tertiary"
+          className="teams__more teams__mobile-flex"
+          onClick={results.loadMore}
+          disabled={results.loading}
+        >
           Cargar más
         </Button>
       )}
     </section>
+  );
+}
+
+// La lista de la pestaña, con los avisos de carga, de error y de «sin resultados».
+// Si falla un «Cargar más», lo ya cargado se queda y el aviso sale debajo.
+function Results({ tab, results }) {
+  const { data, items, error, loading, reload } = results;
+  const { favoriteTeams, toggleFavoriteTeam } = useUserData();
+  const noun = NOUNS[tab].many;
+  // En una temporada pasada, las fichas se abren en esa temporada (?season=2024), como en Árbitros
+  const seasonQuery = data?.season && !data.season.isCurrent ? `?season=${data.season.year}` : '';
+
+  if (loading && items.length === 0) return <LoadingState label={`Cargando ${noun}…`} />;
+  if (!error && items.length === 0) {
+    return (
+      <p className="teams__empty">
+        {data?.search ? `No hay ${noun} que coincidan con «${data.search}».` : `Todavía no hay ${noun}.`}
+      </p>
+    );
+  }
+
+  return (
+    <>
+      {items.length > 0 &&
+        (tab === 'teams' ? (
+          <TeamGrid
+            teams={items}
+            favorites={favoriteTeams}
+            onToggleFavorite={toggleFavoriteTeam}
+            seasonQuery={seasonQuery}
+          />
+        ) : (
+          <PlayerList players={items} seasonQuery={seasonQuery} />
+        ))}
+      {error && <ErrorState error={error} title={`No se han podido cargar los ${noun}`} onRetry={reload} />}
+    </>
   );
 }

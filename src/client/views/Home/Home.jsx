@@ -1,150 +1,206 @@
 import { useState } from 'react';
 import MatchCard from '../../components/MatchCard/MatchCard.jsx';
 import StandingsTable from '../../components/StandingsTable/StandingsTable.jsx';
+import LoadingState from '../../components/LoadingState/LoadingState.jsx';
+import ErrorState from '../../components/ErrorState/ErrorState.jsx';
+import { useApi } from '../../services/useApi.js';
+import { getHome } from '../../services/home.js';
+import { todayLabel } from '../../services/format.js';
 import SectionHeader from './SectionHeader.jsx';
 import MatchList from './MatchList.jsx';
 import Featured from './Featured.jsx';
-import { COMPETITION_FILTERS, matchesFilter, shortDateLabel } from './filters.js';
-import { TODAY, LIVE_MATCHES, LATEST_RESULTS, UPCOMING_MATCHES, getTeam } from '../../data/mockData.js';
+import { toResultRow, toUpcomingRow } from './matchRows.js';
+import { COMPETITION_FILTERS, STANDINGS_COMPETITION, matchesFilter } from './filters.js';
+import { useLiveHome } from './useLiveHome.js';
 import './Home.css';
 
 const RESULTS_SHOWN = 6; // Escritorio; en móvil se ven 4
 const RESULTS_SHOWN_MOBILE = 4;
 const UPCOMING_SHOWN = 5;
+const STANDINGS_SHOWN = 5;
 
-// 01 · Inicio: resumen del día. Partidos en juego, últimos resultados, clasificación rápida,
-// próximos partidos y destacados (análisis, jugador de la jornada y favoritos).
-// Los chips de arriba filtran los partidos por competición; la clasificación es siempre la de LaLiga.
-// Escritorio: dos columnas (resultados y clasificación | destacados). Móvil: todo en una columna
-// y los partidos en juego en un carrusel con scroll lateral.
+// 01 · Inicio: resumen del día desde GET /api/home. Partidos en juego, últimos resultados,
+// clasificación rápida, próximos partidos y destacados (análisis, jugador de la jornada y favoritos).
+// Chips de competición del mockup arriba; las competiciones sin datos en la BD salen vacías.
+// Los marcadores y la clasificación se actualizan en directo (Socket.IO, useLiveHome).
 // Diseño: Figma › Mockups › 01 · Inicio
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=40-20
 export default function Home() {
+  const { data, error, loading, reload } = useApi((signal) => getHome({ signal }), []);
+  const liveData = useLiveHome(data);
+
+  if (loading) return <LoadingState label="Cargando inicio…" />;
+  if (error) return <ErrorState error={error} title="No se ha podido cargar el inicio" onRetry={reload} />;
+  return <HomeContent data={liveData ?? data} />;
+}
+
+function HomeContent({ data }) {
   const [filterId, setFilterId] = useState('all');
-  const filter = COMPETITION_FILTERS.find((item) => item.id === filterId);
+  const filters = COMPETITION_FILTERS;
+  const activeFilter = filters.find((item) => item.id === filterId) ?? null;
+  const filtered = Boolean(activeFilter?.competition);
 
-  // Un partido con un equipo que no esté en los datos se descarta para no romper la página
-  const known = (match) => getTeam(match.homeId) && getTeam(match.awayId);
-  const live = LIVE_MATCHES.filter((match) => known(match) && matchesFilter(match, filter));
+  const visible = (matches) => matches.filter((match) => matchesFilter(match, activeFilter));
 
-  const results = LATEST_RESULTS.filter((match) => known(match) && matchesFilter(match, filter))
-    .slice(0, RESULTS_SHOWN)
-    .map((match, index) => {
-      const [homeGoals, awayGoals] = match.score ?? [];
-      const hasScore = homeGoals != null && awayGoals != null;
-      return {
-        key: `${match.date}-${match.homeId}-${match.awayId}-${index}`,
-        date: match.date,
-        homeId: match.homeId,
-        awayId: match.awayId,
-        center: hasScore ? `${homeGoals} – ${awayGoals}` : '—',
-        competition: match.competition,
-        winner: hasScore && homeGoals !== awayGoals ? (homeGoals > awayGoals ? 'home' : 'away') : undefined,
-      };
-    });
-
-  const upcoming = UPCOMING_MATCHES.filter((match) => known(match) && matchesFilter(match, filter))
-    .slice(0, UPCOMING_SHOWN)
-    .map((match, index) => ({
-      key: `${match.date}-${match.homeId}-${match.awayId}-${index}`,
-      date: match.date,
-      homeId: match.homeId,
-      awayId: match.awayId,
-      center: match.time,
-      competition: match.competition ?? 'LaLiga',
-    }));
+  const live = visible(data.liveMatches);
+  const results = visible(data.latestResults).slice(0, RESULTS_SHOWN).map(toResultRow);
+  const upcoming = visible(data.upcomingMatches).slice(0, UPCOMING_SHOWN).map(toUpcomingRow);
+  const showsSeason = !filtered || activeFilter.competition === STANDINGS_COMPETITION;
+  // La clasificación y la jornada son de LaLiga: con otra competición elegida no se muestran
+  const standings = showsSeason ? data.standings : [];
 
   return (
     <section className="page home">
-      <header className="page-header">
-        <div className="page-header__text">
-          <p className="page-header__eyebrow">
-            <span className="home__desktop">{TODAY.label} · Jornada {TODAY.round}</span>
-            <span className="home__mobile">{shortDateLabel(TODAY.label)} · Jornada {TODAY.round}</span>
-          </p>
-          <h1 className="page-header__title">Hoy en el fútbol</h1>
+      <HomeHeader
+        round={showsSeason ? data.round : null}
+        filters={filters}
+        filterId={filterId}
+        onSelectFilter={setFilterId}
+      />
+
+      <LiveMatchesSection matches={live} filtered={filtered} />
+
+      <div className="home__columns">
+        <div className="home__main">
+          <section aria-labelledby="home-results-title">
+            <SectionHeader
+              id="home-results-title"
+              title="Últimos resultados"
+              to="/clasificaciones"
+              linkLabel="Ver clasificación →"
+            />
+            <MatchList
+              items={results}
+              label="Últimos resultados"
+              emptyText={filtered ? 'No hay resultados recientes en esta competición.' : 'No hay resultados recientes.'}
+              maxMobile={RESULTS_SHOWN_MOBILE}
+            />
+          </section>
+
+          <StandingsSection standings={standings} filtered={filtered} />
+
+          <section aria-labelledby="home-upcoming-title">
+            <SectionHeader
+              id="home-upcoming-title"
+              title="Próximos partidos"
+              to="/clasificaciones"
+              linkLabel="Ver clasificación →"
+            />
+            <MatchList
+              items={upcoming}
+              label="Próximos partidos"
+              emptyText={
+                filtered ? 'No hay próximos partidos en esta competición.' : 'No hay próximos partidos programados.'
+              }
+            />
+          </section>
         </div>
+
+        <Featured article={data.featuredArticle} topScorer={data.topScorerOfRound} />
+      </div>
+    </section>
+  );
+}
+
+function HomeHeader({ round, filters, filterId, onSelectFilter }) {
+  const today = todayLabel();
+  const roundSuffix = round ? ` · Jornada ${round}` : '';
+
+  return (
+    <header className="page-header">
+      <div className="page-header__text">
+        <p className="page-header__eyebrow">
+          <span className="home__desktop">
+            {today.full}
+            {roundSuffix}
+          </span>
+          <span className="home__mobile">
+            {today.short}
+            {roundSuffix}
+          </span>
+        </p>
+        <h1 className="page-header__title">Hoy en el fútbol</h1>
+      </div>
+      {filters.length > 0 && (
         <div className="page-header__actions home__chips" role="group" aria-label="Filtrar por competición">
-          {COMPETITION_FILTERS.map((item) => (
+          {filters.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`home-chip${item.id === filterId ? ' home-chip--active' : ''}`}
               aria-pressed={item.id === filterId}
-              onClick={() => setFilterId(item.id)}
+              onClick={() => onSelectFilter(item.id)}
             >
               {item.label}
             </button>
           ))}
         </div>
-      </header>
+      )}
+    </header>
+  );
+}
 
-      <section className="home__live" aria-labelledby="home-live-title">
-        <SectionHeader
-          id="home-live-title"
-          title="Partidos en juego"
-          badge={
-            live.length > 0 && (
-              <span className="home__live-count">
-                <span className="home__live-dot" aria-hidden="true" />
-                {live.length} en directo
-              </span>
-            )
-          }
-          to="/clasificaciones"
-          linkLabel="Ver clasificación →"
-        />
-        {live.length > 0 ? (
-          <div className="home__live-list">
-            {live.map((match) => (
-              <MatchCard key={match.id} match={match} />
-            ))}
-          </div>
-        ) : (
-          <p className="home__empty">No hay partidos en juego en esta competición.</p>
-        )}
-      </section>
-
-      <div className="home__columns">
-        <div className="home__main">
-          <section aria-labelledby="home-results-title">
-            <SectionHeader id="home-results-title" title="Últimos resultados" to="/clasificaciones" linkLabel="Ver clasificación →" />
-            <MatchList
-              items={results}
-              label="Últimos resultados"
-              emptyText="No hay resultados recientes en esta competición."
-              maxMobile={RESULTS_SHOWN_MOBILE}
-            />
-          </section>
-
-          <section aria-labelledby="home-standings-title">
-            <SectionHeader
-              id="home-standings-title"
-              title={
-                <>
-                  <span className="home__desktop">Clasificación rápida</span>
-                  <span className="home__mobile">Clasificación</span>
-                </>
-              }
-              to="/clasificaciones"
-              linkLabel="Ver clasificación completa →"
-              mobileLabel="Ver →"
-            />
-            <StandingsTable variant="compact" limit={5} caption="Clasificación rápida de LaLiga: los cinco primeros" />
-          </section>
-
-          <section aria-labelledby="home-upcoming-title">
-            <SectionHeader id="home-upcoming-title" title="Próximos partidos" to="/clasificaciones" linkLabel="Ver clasificación →" />
-            <MatchList
-              items={upcoming}
-              label="Próximos partidos"
-              emptyText="No hay próximos partidos en esta competición."
-            />
-          </section>
+function LiveMatchesSection({ matches, filtered }) {
+  return (
+    <section className="home__live" aria-labelledby="home-live-title">
+      <SectionHeader
+        id="home-live-title"
+        title="Partidos en juego"
+        badge={
+          matches.length > 0 && (
+            <span className="home__live-count">
+              <span className="home__live-dot" aria-hidden="true" />
+              {matches.length} en directo
+            </span>
+          )
+        }
+        to="/clasificaciones"
+        linkLabel="Ver clasificación →"
+      />
+      {matches.length > 0 ? (
+        <div className="home__live-list">
+          {matches.map((match) => (
+            <MatchCard key={match.id} match={match} />
+          ))}
         </div>
+      ) : (
+        <p className="home__empty">
+          {filtered ? 'No hay partidos en juego en esta competición.' : 'No hay partidos en juego en este momento.'}
+        </p>
+      )}
+    </section>
+  );
+}
 
-        <Featured />
-      </div>
+function StandingsSection({ standings, filtered }) {
+  return (
+    <section aria-labelledby="home-standings-title">
+      <SectionHeader
+        id="home-standings-title"
+        title={
+          <>
+            <span className="home__desktop">Clasificación rápida</span>
+            <span className="home__mobile">Clasificación</span>
+          </>
+        }
+        to="/clasificaciones"
+        linkLabel="Ver clasificación completa →"
+        mobileLabel="Ver →"
+      />
+      {standings.length > 0 ? (
+        <StandingsTable
+          standings={standings}
+          variant="compact"
+          limit={STANDINGS_SHOWN}
+          caption={`Clasificación rápida de ${STANDINGS_COMPETITION}: los cinco primeros`}
+        />
+      ) : (
+        <p className="home__empty">
+          {filtered
+            ? 'No hay clasificación disponible en esta competición.'
+            : 'Todavía no hay clasificación disponible.'}
+        </p>
+      )}
     </section>
   );
 }

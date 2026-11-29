@@ -3,7 +3,7 @@ import './FormGuide.css';
 // Forma: los últimos resultados de un equipo en cuadraditos V (verde), E (gris) y D (rojo).
 // Diseño: Figma › Guía de estilo › 3. Componentes › Indicadores › Forma
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=30-68
-// Uso: se le pasa «form» tal cual viene en STANDINGS_LALIGA (mockData.js), el más reciente al final
+// Uso: se le pasa «form» tal cual viene en la clasificación de la API, el más reciente al final
 //   <FormGuide form="VVEDV" />              → 24 px (cabecera de la ficha de equipo, guía de estilo)
 //   <FormGuide form={row.form} size={22} /> → tabla de clasificación
 //   <FormGuide form={row.form} size={20} /> → móvil
@@ -16,9 +16,10 @@ const RESULTS = {
 
 export default function FormGuide({ form = '', size = 24, className = '' }) {
   const results = form.split('').map((letter) => ({ letter, ...(RESULTS[letter] ?? RESULTS.E) }));
-  const label = results.length === 1
-    ? results[0].label
-    : `Últimos ${results.length} resultados: ${results.map((r) => r.label.toLowerCase()).join(', ')}`;
+  const label =
+    results.length === 1
+      ? results[0].label
+      : `Últimos ${results.length} resultados: ${results.map((r) => r.label.toLowerCase()).join(', ')}`;
 
   const style = {
     '--form-size': `${size}px`,

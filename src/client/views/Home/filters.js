@@ -1,5 +1,5 @@
-// Chips de competición de Inicio. «competition» es el nombre que llevan los partidos en mockData.js;
-// «all» no filtra. Serie A y Ligue 1 no tienen partidos en los datos: salen vacías.
+// Filtros por competición de 01 · Inicio: los chips del mockup. «competition» es el nombre que llevan los
+// partidos de /api/home; «all» no filtra. Hoy la BD solo tiene LaLiga: el resto sale vacío hasta tener datos.
 export const COMPETITION_FILTERS = [
   { id: 'all', label: 'Todas', competition: null },
   { id: 'laliga', label: 'LaLiga', competition: 'LaLiga' },
@@ -9,15 +9,10 @@ export const COMPETITION_FILTERS = [
   { id: 'ligue-1', label: 'Ligue 1', competition: 'Ligue 1' },
 ];
 
-// Los partidos sin competición (próximos de LaLiga) cuentan como LaLiga
+// Competición de la «Clasificación rápida» de /api/home (la temporada actual de la BD)
+export const STANDINGS_COMPETITION = 'LaLiga';
+
 export function matchesFilter(match, filter) {
   if (!filter?.competition) return true;
-  return (match.competition ?? 'LaLiga') === filter.competition;
-}
-
-// «Sábado 17 de octubre» → «Sáb 17 oct» (móvil). Si el texto no tiene esa forma, se deja tal cual.
-export function shortDateLabel(label = '') {
-  const words = label.split(' ');
-  if (words.length < 4) return label;
-  return `${words[0].slice(0, 3)} ${words[1]} ${words[3].slice(0, 3)}`;
+  return match.competition === filter.competition;
 }

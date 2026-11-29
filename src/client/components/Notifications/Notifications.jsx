@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import './Notifications.css';
-import { useSession } from '../../context/SessionContext.jsx';
+import { useNotifications } from '../../context/NotificationsContext.jsx';
+import useDismiss from '../useDismiss.js';
 import NotificationToast from './NotificationToast.jsx';
 import bellIcon from '../../assets/icon-bell.svg';
 import bellReadIcon from '../../assets/icon-bell-read.svg';
@@ -13,17 +14,20 @@ import settingsIcon from '../../assets/icon-settings.svg';
 // Diseño: Figma › Mockups › 00 · Componentes interactivos › Panel de notificaciones abierto
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=67-1582
 // Va dentro de la Navbar solo cuando hay sesión: <Notifications />
-// Los avisos salen de la sesión (useSession → notifications, unreadCount, markAllRead).
+// Los avisos salen de useNotifications (notifications, unreadCount, markAllRead).
 
-// Icono y color de cada tipo de aviso (data/mockData.js › NOTIFICATIONS)
+// Icono y color de cada tipo de aviso (type de GET /api/me/notifications y de notification:new)
 const TYPES = {
   goal: { icon: ballIcon, tone: 'gold' },
+  match_start: { icon: ballIcon, tone: 'gold' },
+  match_end: { icon: ballIcon, tone: 'gold' },
+  card: { icon: trendIcon, tone: 'loss' },
   standings: { icon: trendIcon, tone: 'win' },
   rival: { icon: trendIcon, tone: 'loss' },
 };
 
 export default function Notifications() {
-  const { notifications, unreadCount, markAllRead } = useSession();
+  const { notifications, unreadCount, markAllRead, connected } = useNotifications();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
 
@@ -36,23 +40,8 @@ export default function Notifications() {
   }
 
   // Mientras está abierto, se cierra al pulsar fuera o con Esc
-  useEffect(() => {
-    if (!open) return;
-
-    function handleClickOutside(e) {
-      if (!wrapperRef.current.contains(e.target)) setOpen(false);
-    }
-    function handleKeyDown(e) {
-      if (e.key === 'Escape') setOpen(false);
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(wrapperRef, open, close);
 
   // Aviso emergente: el aviso más reciente sin leer que tenga texto para ello
   const toast = notifications.find((n) => n.toast && n.unread);
@@ -89,33 +78,16 @@ export default function Notifications() {
             </button>
           </header>
 
-          <p className="notifications__live">
+          <p className="notifications__live" role="status">
             <span className="notifications__live-dot" aria-hidden="true" />
-            EN DIRECTO · equipos y jugadores que sigues
+            {connected ? 'EN DIRECTO · equipos y jugadores que sigues' : 'Reconectando…'}
           </p>
 
+          {notifications.length === 0 && <p className="notifications__empty">No tienes notificaciones.</p>}
           <ul className="notifications__list">
-            {notifications.map((notification) => {
-              const type = TYPES[notification.type] ?? TYPES.goal;
-              return (
-                <li
-                  key={notification.id}
-                  className={`notifications__item${notification.unread ? ' notifications__item--unread' : ''}`}
-                >
-                  <span className={`notifications__icon notifications__icon--${type.tone}`} aria-hidden="true">
-                    <span style={{ '--icon': `url("${type.icon}")` }} />
-                  </span>
-                  <span className="notifications__text">
-                    <strong>{notification.title}</strong>
-                    <span>{notification.detail}</span>
-                  </span>
-                  <span className="notifications__meta">
-                    <span>{notification.time}</span>
-                    {notification.unread && <span className="notifications__unread-dot" aria-label="Sin leer" />}
-                  </span>
-                </li>
-              );
-            })}
+            {notifications.map((notification) => (
+              <NotificationItem key={notification.id} notification={notification} />
+            ))}
           </ul>
 
           <footer className="notifications__footer">
@@ -132,5 +104,25 @@ export default function Notifications() {
 
       {toast && <NotificationToast key={toast.id} {...toast.toast} />}
     </div>
+  );
+}
+
+// Un aviso de la lista: icono según su tipo, texto, hora y punto si está sin leer.
+function NotificationItem({ notification }) {
+  const type = TYPES[notification.type] ?? TYPES.goal;
+  return (
+    <li className={`notifications__item${notification.unread ? ' notifications__item--unread' : ''}`}>
+      <span className={`notifications__icon notifications__icon--${type.tone}`} aria-hidden="true">
+        <span style={{ '--icon': `url("${type.icon}")` }} />
+      </span>
+      <span className="notifications__text">
+        <strong>{notification.title}</strong>
+        <span>{notification.detail}</span>
+      </span>
+      <span className="notifications__meta">
+        <span>{notification.time}</span>
+        {notification.unread && <span className="notifications__unread-dot" aria-label="Sin leer" />}
+      </span>
+    </li>
   );
 }

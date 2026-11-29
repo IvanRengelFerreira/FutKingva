@@ -1,26 +1,46 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TextField from '../../components/TextField/TextField.jsx';
 import Avatar from '../../components/Avatar/Avatar.jsx';
-import { PLAYERS, getTeam } from '../../data/mockData.js';
+import { listPlayers } from '../../services/players.js';
+import { playerMeta } from './stats.js';
 import searchIcon from '../../assets/icon-search-small.svg';
 
-// Buscador «Buscar jugador…» del comparador: al escribir salen hasta 5 jugadores que coinciden
-// (sin tildes ni mayúsculas) y que todavía no están en la comparativa. Al elegir uno se añade.
+// Buscador «Buscar jugador…» del comparador: pide hasta 5 jugadores al servidor (con debounce y
+// cancelando peticiones en vuelo) y oculta los que ya están en la comparativa. Al elegir uno se añade.
 const MAX_RESULTS = 5;
+const DEBOUNCE_MS = 250;
+const NO_TEAM_LABEL = 'Sin equipo';
 
-function normalize(text) {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
-
-export default function PlayerSearch({ selectedIds, onSelect, autoFocus = false, className = '' }) {
+export default function PlayerSearch({ selectedIds, season, onSelect, autoFocus = false, className = '' }) {
   const [query, setQuery] = useState('');
+  const [state, setState] = useState({ term: '', items: [], error: null, loading: false });
+  const trimmed = query.trim();
 
-  const search = normalize(query);
-  const results = search
-    ? Object.values(PLAYERS)
-        .filter((player) => !selectedIds.includes(player.id) && normalize(player.name).includes(search))
-        .slice(0, MAX_RESULTS)
-    : [];
+  useEffect(() => {
+    if (!trimmed) return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setState((current) => ({ ...current, loading: true, error: null }));
+      listPlayers({ search: trimmed, limit: MAX_RESULTS, season }, { signal: controller.signal })
+        .then((data) => {
+          if (!controller.signal.aborted) {
+            setState({ term: trimmed, items: data.items, error: null, loading: false });
+          }
+        })
+        .catch((error) => {
+          if (controller.signal.aborted || error.name === 'AbortError') return;
+          setState({ term: trimmed, items: [], error, loading: false });
+        });
+    }, DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmed, season]);
+
+  const isSearching = Boolean(trimmed) && (state.loading || state.term !== trimmed);
+  const results = state.term === trimmed ? state.items.filter((player) => !selectedIds.includes(player.id)) : [];
 
   function choose(player) {
     onSelect(player.id);
@@ -40,20 +60,26 @@ export default function PlayerSearch({ selectedIds, onSelect, autoFocus = false,
         autoFocus={autoFocus}
         autoComplete="off"
       />
-      {search && (
+      {trimmed && (
         <ul className="comparator-search__results" aria-label="Jugadores encontrados" aria-live="polite">
-          {results.length === 0 && <li className="comparator-search__empty">No hay jugadores con ese nombre</li>}
-          {results.map((player) => (
-            <li key={player.id}>
-              <button type="button" className="comparator-search__result" onClick={() => choose(player)}>
-                <Avatar name={player.name} size={32} />
-                <span className="comparator-search__text">
-                  <span className="comparator-search__name">{player.name}</span>
-                  <span className="comparator-search__meta">{getTeam(player.teamId)?.name} · {player.position}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+          {isSearching && <li className="comparator-search__empty">Buscando…</li>}
+          {!isSearching && state.error && <li className="comparator-search__empty">{state.error.message}</li>}
+          {!isSearching && !state.error && results.length === 0 && (
+            <li className="comparator-search__empty">No hay jugadores con ese nombre</li>
+          )}
+          {!isSearching &&
+            !state.error &&
+            results.map((player) => (
+              <li key={player.id}>
+                <button type="button" className="comparator-search__result" onClick={() => choose(player)}>
+                  <Avatar name={player.name} src={player.photoUrl} size={32} />
+                  <span className="comparator-search__text">
+                    <span className="comparator-search__name">{player.name}</span>
+                    <span className="comparator-search__meta">{playerMeta(player) || NO_TEAM_LABEL}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
         </ul>
       )}
     </div>

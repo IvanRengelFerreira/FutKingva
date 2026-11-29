@@ -1,22 +1,28 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx';
 import Tabs from '../../components/Tabs/Tabs.jsx';
 import StatCard from '../../components/StatCard/StatCard.jsx';
 import StandingsTable from '../../components/StandingsTable/StandingsTable.jsx';
-import { getTeam, TEAM_PROFILE_EXTRAS } from '../../data/mockData.js';
+import LoadingState from '../../components/LoadingState/LoadingState.jsx';
+import ErrorState from '../../components/ErrorState/ErrorState.jsx';
+import { useApi } from '../../services/useApi.js';
+import { getTeam } from '../../services/teams.js';
 import TeamHero from './TeamHero.jsx';
 import { TeamSquadTable, TeamSquadList } from './TeamSquad.jsx';
 import { UpcomingMatches, RecentResults } from './TeamMatches.jsx';
-import { getStandingsRow, getSquad, getTopScorers, getUpcomingMatches, getRecentResults } from './teamData.js';
+import { getTopScorers } from './teamData.js';
 import './TeamProfile.css';
 
 // 03 · Ficha de equipo: cabecera del equipo, indicadores, plantilla, próximos partidos y últimos resultados.
-// El equipo sale de la dirección: /equipos/real-madrid → TEAMS['real-madrid'] (sirve para cualquier equipo).
+// El equipo sale de la dirección (/equipos/16) y sus datos, de la API (GET /api/teams/16), de la temporada actual
+// o de la que diga ?season=2024 (desde 02 · Equipos y jugadores con una temporada pasada).
 // Pestañas: Resumen (lo del mockup) · Plantilla (toda) · Partidos · Estadísticas (indicadores y clasificación).
 // En móvil, el Resumen enseña la plantilla como lista corta (los 4 máximos goleadores) y no los últimos resultados.
 // Diseño: Figma › Mockups › 03 · Ficha de equipo
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=44-154
+
+const MOBILE_SQUAD_COUNT = 4; // Lista corta del Resumen en móvil
 
 const TABS = [
   { id: 'summary', label: 'Resumen' },
@@ -31,37 +37,41 @@ export default function TeamProfile() {
   return <TeamPage key={teamId} teamId={teamId} />;
 }
 
+// ?season=2024 (desde 02 · Equipos y jugadores con una temporada pasada): la ficha de esa temporada
 function TeamPage({ teamId }) {
+  const [searchParams] = useSearchParams();
+  const season = searchParams.get('season') ?? '';
+  const { data, error, loading, reload } = useApi(
+    (signal) => getTeam(teamId, { query: { season }, signal }),
+    [teamId, season],
+  );
+
+  if (loading) return <LoadingState label="Cargando equipo…" />;
+  // 400 (dirección sin número) o 404 (no existe): la página de «no encontrado», no el aviso de error
+  if ([400, 404].includes(error?.status)) return <TeamNotFound />;
+  if (error) return <ErrorState error={error} title="No se ha podido cargar el equipo" onRetry={reload} />;
+  return <TeamContent data={data} />;
+}
+
+function TeamContent({ data }) {
   const [tab, setTab] = useState('summary');
-  const team = getTeam(teamId);
-
-  if (!team) {
-    return (
-      <section className="placeholder">
-        <h1>Equipo no encontrado</h1>
-        <p>
-          No tenemos ningún equipo con esa dirección. <Link to="/equipos">Ver todos los equipos</Link>
-        </p>
-      </section>
-    );
-  }
-
-  const row = getStandingsRow(team.id);
-  const squad = getSquad(team.id);
-  const upcoming = getUpcomingMatches(team.id);
-  const results = getRecentResults(team.id);
+  const { team, standing: row, table, squad, upcoming, results } = data;
 
   return (
     <section className="page team-profile">
       <Breadcrumbs
         items={[
           { label: 'Equipos y jugadores', shortLabel: 'Equipos', to: '/equipos' },
-          { label: team.competition, to: team.competition === 'LaLiga' ? '/clasificaciones' : undefined, hideOnMobile: true },
+          {
+            label: team.competition,
+            to: team.competition === 'LaLiga' ? '/clasificaciones' : undefined,
+            hideOnMobile: true,
+          },
           { label: team.name },
         ]}
       />
 
-      <TeamHero team={team} extras={TEAM_PROFILE_EXTRAS[team.id]} row={row} />
+      <TeamHero team={team} row={row} season={data.season} />
 
       <Tabs label={`Secciones de ${team.name}`} tabs={TABS} active={tab} onChange={setTab} />
 
@@ -69,84 +79,79 @@ function TeamPage({ teamId }) {
         <>
           {row && <TeamStats row={row} />}
           <div className="team-profile__columns">
-            <section className="team-profile__section" aria-labelledby="team-squad-title">
-              <SectionHeader id="team-squad-title" title="Plantilla">
-                {squad.length > 0 && (
-                  <button type="button" className="team-profile__more" onClick={() => setTab('squad')}>
-                    <span className="team-profile__desktop">{squad.length > 1 ? `Ver los ${squad.length}` : 'Ver plantilla'}</span>
-                    <span className="team-profile__mobile">{squad.length > 1 ? 'Ver todos' : 'Ver'}</span>
-                    <span aria-hidden="true"> →</span>
-                  </button>
-                )}
-              </SectionHeader>
+            <TeamSection
+              id="team-squad-title"
+              title="Plantilla"
+              action={squad.length > 0 && <SeeSquadButton count={squad.length} onClick={() => setTab('squad')} />}
+            >
               {squad.length > 0 ? (
                 <>
                   <TeamSquadTable players={squad} className="team-profile__desktop-block" />
-                  <TeamSquadList players={getTopScorers(team.id, 4)} className="team-profile__mobile-block" />
+                  <TeamSquadList
+                    players={getTopScorers(squad, MOBILE_SQUAD_COUNT)}
+                    className="team-profile__mobile-block"
+                  />
                 </>
               ) : (
-                <p className="team-profile__empty">Todavía no tenemos la plantilla de este equipo.</p>
+                <EmptySquad />
               )}
-            </section>
+            </TeamSection>
 
             <div className="team-profile__side">
-              <section className="team-profile__section" aria-labelledby="team-upcoming-title">
-                <SectionHeader id="team-upcoming-title" title="Próximos partidos" />
+              <TeamSection id="team-upcoming-title" title="Próximos partidos">
                 <UpcomingMatches matches={upcoming} />
-              </section>
-              <section className="team-profile__section team-profile__desktop-block" aria-labelledby="team-results-title">
-                <SectionHeader id="team-results-title" title="Últimos resultados" />
+              </TeamSection>
+              <TeamSection id="team-results-title" title="Últimos resultados" className="team-profile__desktop-block">
                 <RecentResults results={results} />
-              </section>
+              </TeamSection>
             </div>
           </div>
         </>
       )}
 
       {tab === 'squad' && (
-        <section className="team-profile__section" aria-labelledby="team-squad-full-title">
-          <SectionHeader id="team-squad-full-title" title="Plantilla" />
+        <TeamSection id="team-squad-full-title" title="Plantilla">
           {squad.length > 0 ? (
             <>
               <TeamSquadTable players={squad} className="team-profile__desktop-block" />
               <TeamSquadList players={squad} className="team-profile__mobile-block" />
             </>
           ) : (
-            <p className="team-profile__empty">Todavía no tenemos la plantilla de este equipo.</p>
+            <EmptySquad />
           )}
-        </section>
+        </TeamSection>
       )}
 
       {tab === 'matches' && (
         <div className="team-profile__columns team-profile__columns--even">
-          <section className="team-profile__section" aria-labelledby="team-upcoming-tab-title">
-            <SectionHeader id="team-upcoming-tab-title" title="Próximos partidos" />
+          <TeamSection id="team-upcoming-tab-title" title="Próximos partidos">
             <UpcomingMatches matches={upcoming} />
-          </section>
-          <section className="team-profile__section" aria-labelledby="team-results-tab-title">
-            <SectionHeader id="team-results-tab-title" title="Últimos resultados" />
+          </TeamSection>
+          <TeamSection id="team-results-tab-title" title="Últimos resultados">
             <RecentResults results={results} />
-          </section>
+          </TeamSection>
         </div>
       )}
 
-      {tab === 'stats' && (
-        row ? (
+      {tab === 'stats' &&
+        (row ? (
           <>
             <TeamStats row={row} />
-            <section className="team-profile__section" aria-labelledby="team-table-title">
-              <SectionHeader id="team-table-title" title="Clasificación">
+            <TeamSection
+              id="team-table-title"
+              title="Clasificación"
+              action={
                 <Link className="team-profile__more" to="/clasificaciones">
                   Ver completa <span aria-hidden="true">→</span>
                 </Link>
-              </SectionHeader>
-              <StandingsTable variant="compact" highlightTeamId={team.id} />
-            </section>
+              }
+            >
+              <StandingsTable standings={table} variant="compact" highlightTeamId={team.id} />
+            </TeamSection>
           </>
         ) : (
           <p className="team-profile__empty">No tenemos estadísticas de este equipo.</p>
-        )
-      )}
+        ))}
     </section>
   );
 }
@@ -165,12 +170,43 @@ function TeamStats({ row }) {
   );
 }
 
-// Título de cada bloque, con un enlace o botón opcional a la derecha
-function SectionHeader({ id, title, children }) {
+// Bloque de la ficha: título (con un enlace o botón opcional a la derecha) y contenido
+function TeamSection({ id, title, action, className = '', children }) {
   return (
-    <div className="team-profile__section-header">
-      <h2 id={id} className="team-profile__section-title">{title}</h2>
+    <section className={['team-profile__section', className].filter(Boolean).join(' ')} aria-labelledby={id}>
+      <div className="team-profile__section-header">
+        <h2 id={id} className="team-profile__section-title">
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
-    </div>
+    </section>
   );
+}
+
+// Botón del Resumen que lleva a la pestaña Plantilla
+function SeeSquadButton({ count, onClick }) {
+  return (
+    <button type="button" className="team-profile__more" onClick={onClick}>
+      <span className="team-profile__desktop">{count > 1 ? `Ver los ${count}` : 'Ver plantilla'}</span>
+      <span className="team-profile__mobile">{count > 1 ? 'Ver todos' : 'Ver'}</span>
+      <span aria-hidden="true"> →</span>
+    </button>
+  );
+}
+
+function TeamNotFound() {
+  return (
+    <section className="placeholder">
+      <h1>Equipo no encontrado</h1>
+      <p>
+        No tenemos ningún equipo con esa dirección. <Link to="/equipos">Ver todos los equipos</Link>
+      </p>
+    </section>
+  );
+}
+
+function EmptySquad() {
+  return <p className="team-profile__empty">Todavía no tenemos la plantilla de este equipo.</p>;
 }

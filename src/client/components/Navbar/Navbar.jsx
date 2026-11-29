@@ -5,6 +5,7 @@ import MobileMenu from '../MobileMenu/MobileMenu.jsx';
 import UserMenu from './UserMenu.jsx';
 import Notifications from '../Notifications/Notifications.jsx';
 import { DESKTOP_QUERY } from './breakpoints.js';
+import { MAIN_LINKS, MY_ZONE_LINKS, navLinkClass } from '../navigation.js';
 import { useSession } from '../../context/SessionContext.jsx';
 import logo from '../../assets/logo.svg';
 import logoMobile from '../../assets/logo-mobile.svg';
@@ -12,28 +13,18 @@ import searchIcon from '../../assets/icon-search.svg';
 import searchIconLight from '../../assets/icon-search-light.svg';
 import menuIcon from '../../assets/icon-menu.svg';
 
-// Enlaces del menú principal (mismo orden que en Figma).
-// Las rutas están definidas en App.jsx.
-// «also»: otras rutas que también marcan el enlace como activo (la ficha de jugador es de esa sección).
-const LINKS = [
-  { label: 'Inicio', path: '/' },
-  { label: 'Equipos y jugadores', path: '/equipos', also: '/jugadores' },
-  { label: 'Clasificaciones', path: '/clasificaciones' },
-  { label: 'Árbitros', path: '/arbitros' },
-  { label: 'Análisis', path: '/analisis' },
-  { label: 'Comparador', path: '/comparador' },
-  { label: 'Mi equipo ideal', path: '/equipo-ideal' },
-];
+// Enlaces del menú principal: los mismos que en el MobileMenu (ver navigation.js).
+const LINKS = [...MAIN_LINKS, ...MY_ZONE_LINKS];
 
 // Navbar: versión de escritorio y, por debajo de 1440 px, versión móvil con ☰.
-// Sin sesión: «Iniciar sesión» y «Registrarse». Con sesión: campana y usuario (sesión simulada, ver SessionContext).
+// Sin sesión: «Iniciar sesión» y «Registrarse». Con sesión: campana y usuario (ver SessionContext).
 // Diseño: Figma › Mockups › Componentes de mockup › Cabecera y Cabecera móvil (en Figma se llaman así) › Sesión=No / Sesión=Sí
 export default function Navbar() {
   const navigate = useNavigate();
   const { user } = useSession();
   const { pathname, search } = useLocation();
   // En Resultados de búsqueda, el buscador enseña lo buscado; en las demás páginas sale vacío
-  const searchedText = pathname === '/buscar' ? new URLSearchParams(search).get('q') ?? '' : '';
+  const searchedText = pathname === '/buscar' ? (new URLSearchParams(search).get('q') ?? '') : '';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
 
@@ -94,11 +85,7 @@ export default function Navbar() {
             key={link.path}
             to={link.path}
             end={link.path === '/'}
-            className={({ isActive }) =>
-              isActive || (link.also && pathname.startsWith(link.also))
-                ? 'navbar__link navbar__link--active'
-                : 'navbar__link'
-            }
+            className={navLinkClass('navbar__link', link, pathname)}
           >
             {link.label}
           </NavLink>
@@ -106,9 +93,20 @@ export default function Navbar() {
       </nav>
 
       <div className="navbar__actions">
-        <form className={user ? 'navbar__search navbar__search--wide' : 'navbar__search'} role="search" onSubmit={handleSearch}>
+        <form
+          className={user ? 'navbar__search navbar__search--wide' : 'navbar__search'}
+          role="search"
+          onSubmit={handleSearch}
+        >
           <img src={searchIcon} alt="" width="18" height="18" />
-          <input key={searchedText} type="search" name="q" defaultValue={searchedText} placeholder="Buscar…" aria-label="Buscar equipos y jugadores" />
+          <input
+            key={searchedText}
+            type="search"
+            name="q"
+            defaultValue={searchedText}
+            placeholder="Buscar…"
+            aria-label="Buscar equipos y jugadores"
+          />
         </form>
 
         {/* Solo en móvil: lupa (lleva a Resultados de búsqueda) */}
@@ -121,14 +119,22 @@ export default function Navbar() {
             <Notifications />
             <UserMenu user={user} />
             {/* Solo en móvil: el avatar lleva a Mi perfil */}
-            <Link className="navbar__avatar navbar__mobile-only" to="/perfil" aria-label="Mi perfil">{user.initials}</Link>
+            <Link className="navbar__avatar navbar__mobile-only" to="/perfil" aria-label="Mi perfil">
+              {user.initials}
+            </Link>
           </>
         ) : (
           <>
-            <Link className="navbar__button navbar__button--secondary navbar__desktop-only" to="/acceso">Iniciar sesión</Link>
-            <Link className="navbar__button navbar__button--primary navbar__desktop-only" to="/acceso?registro">Registrarse</Link>
+            <Link className="navbar__button navbar__button--secondary navbar__desktop-only" to="/acceso">
+              Iniciar sesión
+            </Link>
+            <Link className="navbar__button navbar__button--primary navbar__desktop-only" to="/acceso?registro">
+              Registrarse
+            </Link>
             {/* Solo en móvil */}
-            <Link className="navbar__button navbar__button--secondary navbar__mobile-only" to="/acceso">Entrar</Link>
+            <Link className="navbar__button navbar__button--secondary navbar__mobile-only" to="/acceso">
+              Entrar
+            </Link>
           </>
         )}
       </div>

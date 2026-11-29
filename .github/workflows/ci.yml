@@ -1,0 +1,69 @@
+# CI de FutKingva: comprueba en cada push y en cada PR que la web, el servidor y la imagen de Docker
+# siguen compilando y pasan ESLint y Prettier. No despliega nada (eso es deploy.yml).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_call: # deploy.yml la lanza antes de desplegar
+
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama cancela la comprobación anterior, que ya no sirve. github.workflow
+# distingue la CI suelta de la que lanza el despliegue, para que no se cancelen entre ellas.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    name: Web (React + Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+
+  server:
+    name: Servidor (Express + Prisma)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/server/package-lock.json
+      - run: npm ci
+      # El cliente de Prisma (src/server/generated) no está en git: sin él, ESLint no resuelve sus imports
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm run format:check
+
+  docker:
+    name: Imagen de Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      # Solo compila la imagen para ver que el Dockerfile funciona; no la sube a ningún sitio
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -17,8 +17,18 @@ desktop.ini
 # --- Obsidian (por si se abre la carpeta como bóveda) ---
 .obsidian/
 
-# --- Front-end (client/) ---
+# --- Proyecto (src/client y src/server) ---
 node_modules/
 dist/
 *.local
 npm-debug.log*
+.env
+
+# --- Scripts de exploración de las APIs y sus respuestas de prueba (solo en local) ---
+src/server/scripts/
+
+# --- Cliente de Prisma generado (npx prisma generate) ---
+src/server/generated/
+
+# --- Copias de la base de datos (pg_dump) ---
+backups/

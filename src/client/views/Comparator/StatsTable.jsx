@@ -1,3 +1,4 @@
+import { removeAccents } from '../../utils/text.js';
 import { STATS, statValue, formatStat, bestIndexes, compactName } from './stats.js';
 
 // Tabla «Estadísticas lado a lado»: una columna por jugador con su color (serie 1–4).
@@ -7,17 +8,19 @@ export default function StatsTable({ players, mode }) {
   return (
     <div className="comparator-table">
       <table>
-        <caption className="comparator-table__caption">
-          Estadísticas de {players.map(compactName).join(', ')}
-        </caption>
+        <caption className="comparator-table__caption">Estadísticas de {players.map(compactName).join(', ')}</caption>
         <thead>
           <tr>
-            <th scope="col" className="comparator-table__label">Estadística</th>
+            <th scope="col" className="comparator-table__label">
+              Estadística
+            </th>
             {players.map((player, i) => (
               <th key={player.id} scope="col" className={`comparator-table__player comparator-series--${i + 1}`}>
                 <span className="comparator-table__dot" aria-hidden="true" />
                 <span className="comparator-table__name-long">{compactName(player)}</span>
-                <span className="comparator-table__name-short" aria-hidden="true">{initials(player.name)}</span>
+                <span className="comparator-table__name-short" aria-hidden="true">
+                  {initials(player.name)}
+                </span>
               </th>
             ))}
           </tr>
@@ -30,7 +33,9 @@ export default function StatsTable({ players, mode }) {
 
             return (
               <tr key={stat.id}>
-                <th scope="row" className="comparator-table__label">{stat.label}</th>
+                <th scope="row" className="comparator-table__label">
+                  {stat.label}
+                </th>
                 {values.map((value, i) => {
                   const isBest = winners.includes(i);
                   return (
@@ -59,6 +64,7 @@ export default function StatsTable({ players, mode }) {
 
 // «Jude Bellingham» → «JB» (sin tildes, como en el mockup)
 function initials(name) {
-  const words = name.normalize('NFD').replace(/[̀-ͯ]/g, '').split(' ');
+  const words = removeAccents(name).trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
   return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
 }

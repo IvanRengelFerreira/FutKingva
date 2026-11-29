@@ -1,0 +1,18 @@
+# Lo que no entra en la imagen (docker build): dependencias y archivos generados se rehacen dentro,
+# y las claves y copias de la BD no deben ir nunca en una imagen.
+**/node_modules
+**/dist
+src/server/generated
+**/.env
+**/.env.*
+!**/.env.example
+backups
+src/server/scripts
+.git
+.claude
+.vscode
+.idea
+docs
+**/*.log
+# El volcado de datos lo lee el servicio «data» montando la carpeta; no hace falta en la imagen
+src/server/db/*.dump

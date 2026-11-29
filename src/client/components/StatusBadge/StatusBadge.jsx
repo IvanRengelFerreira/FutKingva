@@ -4,7 +4,7 @@ import './StatusBadge.css';
 // con un punto de color delante.
 // Diseño: Figma › Mockups › 17 · Panel de editor y 20 · Panel de administración › «Estado PUBLICADO»…
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=61-1226
-// Uso: se le pasa el «status» tal cual viene en mockData.js
+// Uso: se le pasa el «status» tal cual viene de la API
 //   <StatusBadge status={article.status} />   → 'published' | 'scheduled' | 'draft'
 //   <StatusBadge status={user.status} />      → 'active' | 'blocked'
 const STATUSES = {
