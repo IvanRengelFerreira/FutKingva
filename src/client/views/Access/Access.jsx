@@ -4,11 +4,12 @@ import './Access.css';
 import { useSession } from '../../context/SessionContext.jsx';
 import { useFormSubmit } from '../../services/useFormSubmit.js';
 import Tabs from '../../components/Tabs/Tabs.jsx';
+import ThemeSwitcher from '../../components/ThemeSwitcher/ThemeSwitcher.jsx';
 import FieldError from '../../components/FieldError/FieldError.jsx';
 import LoginForm from './LoginForm.jsx';
 import RegisterForm from './RegisterForm.jsx';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../../shared/demoAccounts.js';
-import logo from '../../assets/logo-access.svg';
+import { useTheme } from '../../context/ThemeContext.jsx';
 
 // 14 · Acceso (RF1): una sola página con dos pestañas, «Iniciar sesión» y «Registrarse».
 // Diseño: Figma › Mockups › 14 · Acceso
@@ -35,6 +36,7 @@ const MISSING_DEMO_ACCOUNTS = 'Faltan las cuentas de prueba: ejecuta «npm run s
 
 export default function Access() {
   const { login, register } = useSession();
+  const { assets } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [tab, setTab] = useState(location.search.includes('registro') ? 'register' : 'login');
@@ -73,10 +75,11 @@ export default function Access() {
       <Link className="access__back" to="/">
         ← Volver a Inicio
       </Link>
+      <ThemeSwitcher floating />
 
       <section className="access__card" aria-labelledby="access-title">
         <Link to="/" aria-label="FutKingva, ir a Inicio">
-          <img src={logo} alt="" width="56" height="56" />
+          <img src={assets.logoAccess} alt="" width="56" height="56" />
         </Link>
 
         <header className="access__heading">

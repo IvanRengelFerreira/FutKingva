@@ -3,8 +3,9 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { ROLE_PANELS, useLogout } from '../../context/SessionContext.jsx';
 import { MAIN_LINKS, MY_ZONE_LINKS, navLinkClass } from '../navigation.js';
 import { useNotifications } from '../../context/NotificationsContext.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
+import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher.jsx';
 import './MobileMenu.css';
-import logo from '../../assets/logo-mobile.svg'; // Mismo logo que la navbar móvil
 import closeIcon from '../../assets/icon-close.svg';
 import chevronIcon from '../../assets/icon-chevron-right.svg';
 import homeIcon from '../../assets/icon-home.svg';
@@ -19,7 +20,6 @@ import logoutIcon from '../../assets/icon-logout.svg';
 import editIcon from '../../assets/icon-edit.svg';
 import shieldIcon from '../../assets/icon-shield.svg';
 
-// Iconos de cada opción del menú, por ruta (las opciones están en navigation.js, mismo orden que en Figma).
 const LINK_ICONS = {
   '/': homeIcon,
   '/equipos': usersIcon,
@@ -31,21 +31,16 @@ const LINK_ICONS = {
 };
 
 const withIcon = (link) => ({ ...link, icon: LINK_ICONS[link.path] });
-
-// Icono del panel de cada rol (el panel en sí está en ROLE_PANELS; no está en Figma).
 const PANEL_ICONS = { editor: editIcon, admin: shieldIcon };
 
 // Cajón lateral que se abre con ☰ en móvil.
-// Diseño: Figma › Mockups › 00 · Componentes interactivos › Menú móvil abierto (Sesión=Sí)
-// Sin sesión (user = null) no se muestran el bloque del perfil, «Mi perfil» ni «Cerrar sesión».
-// user: el usuario de la sesión (ver SessionContext).
 export default function MobileMenu({ open, onClose, user = null }) {
   const { pathname } = useLocation();
   const { unreadCount } = useNotifications();
+  const { assets } = useTheme();
   const logout = useLogout();
   const closeButtonRef = useRef(null);
 
-  // Mientras está abierto: Esc lo cierra, la página de detrás no hace scroll y el foco va a la X.
   useEffect(() => {
     if (!open) return;
 
@@ -70,8 +65,6 @@ export default function MobileMenu({ open, onClose, user = null }) {
     logout();
   }
 
-  // Opción del menú: icono + texto + flecha (o el número de avisos en «Mi perfil»).
-  // El icono se pinta con máscara para que cambie a oro en la opción activa.
   function renderLink(link, badge) {
     return (
       <NavLink
@@ -96,13 +89,12 @@ export default function MobileMenu({ open, onClose, user = null }) {
 
   return (
     <div className="mobile-menu">
-      {/* Velo: oscurece la página y al pulsarlo se cierra el menú */}
       <div className="mobile-menu__overlay" onClick={onClose} />
 
       <div className="mobile-menu__drawer" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menú">
         <div className="mobile-menu__header">
           <Link className="mobile-menu__brand" to="/" onClick={onClose} aria-label="FutKingva, ir a Inicio">
-            <img src={logo} alt="" width="30" height="30" />
+            <img src={assets.logoMobile} alt="" width="30" height="30" />
             <span className="mobile-menu__title">FUTKINGVA</span>
           </Link>
           <button
@@ -135,6 +127,9 @@ export default function MobileMenu({ open, onClose, user = null }) {
             {user && renderLink({ label: 'Mi perfil', path: '/perfil', icon: userIcon }, unreadCount)}
             {user && ROLE_PANELS[user.role] && renderLink({ ...ROLE_PANELS[user.role], icon: PANEL_ICONS[user.role] })}
           </div>
+
+          <p className="mobile-menu__heading">DISEÑO</p>
+          <ThemeSwitcher variant="inline" />
         </nav>
 
         <div className="mobile-menu__footer">

@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="408" height="300" viewBox="0 0 408 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="white" stroke-opacity="0.24" stroke-width="1.5">
+    <rect x="8" y="8" width="392" height="284" rx="2"/>
+    <line x1="8" y1="150" x2="400" y2="150"/>
+    <circle cx="204" cy="150" r="36"/>
+    <rect x="128" y="8" width="152" height="46"/>
+    <rect x="166" y="8" width="76" height="18"/>
+    <path d="M 178 54 A 28 24 0 0 0 230 54"/>
+    <rect x="128" y="246" width="152" height="46"/>
+    <rect x="166" y="274" width="76" height="18"/>
+    <path d="M 178 246 A 28 24 0 0 1 230 246"/>
+  </g>
+</svg>

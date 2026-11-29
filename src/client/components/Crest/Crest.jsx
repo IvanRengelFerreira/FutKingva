@@ -1,17 +1,11 @@
 import { useState } from 'react';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import './Crest.css';
 
 // Escudo de un equipo: muestra la imagen oficial del club (`crestUrl`) si está disponible y, como respaldo,
-// pinta el círculo con las siglas y el borde del color del club.
-// Diseño: Figma › Mockups › 03 · Ficha de equipo (escudo grande) y 05 · Clasificaciones (escudo de la tabla)
-// https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=44-194
-// https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=48-367
-// Uso:
-//   <Crest team={row.team} />                   → equipo de la API ({ name, code, color, crestUrl }), 28 px
-//   <Crest team={team} size={128} />            → cabecera de la ficha de equipo
-// Va al lado del nombre del equipo, así que los lectores de pantalla lo saltan.
-// Si va solo (sin el nombre al lado), pasa labelled para que lean el nombre del equipo.
+// pinta el círculo/placa con las siglas y el color del club adaptado al diseño activo.
 export default function Crest({ team, size = 28, labelled = false, className = '' }) {
+  const { theme } = useTheme();
   const [failedSrc, setFailedSrc] = useState(null);
   const code = team?.code ?? '?';
   const src = team?.crestUrl ?? null;
@@ -19,9 +13,16 @@ export default function Crest({ team, size = 28, labelled = false, className = '
 
   const style = {
     '--crest-size': `${size}px`,
-    '--crest-font-size': `${Math.round(size * 0.38)}px`,
-    '--crest-border': size >= 64 ? '2px' : '1.5px',
   };
+  if (theme === 'scouting') {
+    style['--crest-font-size'] = `${Math.max(8, Math.round(size * 0.34))}px`;
+  } else if (theme === 'broadcast') {
+    style['--crest-font-size'] = `${Math.max(9, Math.round(size * 0.37))}px`;
+    style['--crest-border'] = size >= 64 ? '2px' : '1.5px';
+  } else if (theme !== 'editorial') {
+    style['--crest-font-size'] = `${Math.round(size * 0.38)}px`;
+    style['--crest-border'] = size >= 64 ? '2px' : '1.5px';
+  }
   if (team?.color) style['--crest-color'] = team.color; // Color del club (viene de los datos, no de colors.css)
 
   const classes = ['crest', showImage && 'crest--image', className].filter(Boolean).join(' ');

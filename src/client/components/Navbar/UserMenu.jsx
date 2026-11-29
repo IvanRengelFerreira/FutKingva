@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ROLE_PANELS, useLogout } from '../../context/SessionContext.jsx';
-import { DESKTOP_QUERY } from './breakpoints.js';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import useDismiss from '../useDismiss.js';
 import chevronDownIcon from '../../assets/icon-chevron-down.svg';
 
@@ -10,6 +10,7 @@ import chevronDownIcon from '../../assets/icon-chevron-down.svg';
 // El desplegable no está en Figma: sigue el estilo del panel de notificaciones.
 export default function UserMenu({ user }) {
   const logout = useLogout();
+  const { desktopQuery } = useTheme();
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const panel = ROLE_PANELS[user.role];
@@ -24,14 +25,14 @@ export default function UserMenu({ user }) {
   useEffect(() => {
     if (!open) return;
 
-    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const desktop = window.matchMedia(desktopQuery);
     function handleBreakpoint(e) {
       if (!e.matches) setOpen(false);
     }
 
     desktop.addEventListener('change', handleBreakpoint);
     return () => desktop.removeEventListener('change', handleBreakpoint);
-  }, [open]);
+  }, [open, desktopQuery]);
 
   function handleLogout() {
     setOpen(false);

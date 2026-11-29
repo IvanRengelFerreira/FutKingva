@@ -1,33 +1,61 @@
+import { useTheme } from '../../context/ThemeContext.jsx';
 import { MISSING, formatNumber, formatPercent, formatRank } from './format.js';
 
-// Indicadores de la temporada: los del mockup. Los que la BD aún no tiene (xG, precisión de pase,
-// pases clave) salen «—» hasta tener una fuente. El mockup móvil usa otros indicadores, de ahí dos listas.
+function clampGauge(value, max) {
+  if (value == null || !max || value <= 0) return 0;
+  return Math.min(100, Math.max(8, Math.round((value / max) * 100)));
+}
+
+// Indicadores de la temporada: los del mockup (con micro-barra de telemetría en Scouting Lab).
 function desktopStats(stats, ranks) {
+  const cards = totalCards(stats);
   return [
     {
       label: 'Partidos',
       value: formatNumber(stats?.played),
       detail: stats?.minutes != null ? `${formatNumber(stats.minutes)} minutos` : null,
+      fill: clampGauge(stats?.played, 38),
     },
     {
       label: 'Goles',
       value: formatNumber(stats?.goals),
       detail: stats?.xg != null ? `xG ${formatNumber(stats.xg, 1)}` : null,
+      fill: clampGauge(stats?.goals, 25),
     },
-    { label: 'Asistencias', value: formatNumber(stats?.assists), tone: 'gold', detail: formatRank(ranks?.assists) },
-    { label: 'Precisión pase', value: formatPercent(stats?.passAccuracy), tone: 'win', detail: null },
-    { label: 'Pases clave', value: formatNumber(stats?.keyPasses), detail: null },
-    { label: 'Tarjetas', value: formatNumber(totalCards(stats)), detail: cardsDetail(stats) },
+    {
+      label: 'Asistencias',
+      value: formatNumber(stats?.assists),
+      tone: 'gold',
+      detail: formatRank(ranks?.assists),
+      fill: clampGauge(stats?.assists, 15),
+    },
+    {
+      label: 'Precisión pase',
+      value: formatPercent(stats?.passAccuracy),
+      tone: 'win',
+      detail: null,
+      fill: clampGauge(stats?.passAccuracy, 100),
+    },
+    {
+      label: 'Pases clave',
+      value: formatNumber(stats?.keyPasses),
+      detail: null,
+      fill: clampGauge(stats?.keyPasses, 60),
+    },
+    {
+      label: 'Tarjetas',
+      value: formatNumber(cards),
+      detail: cardsDetail(stats),
+      fill: clampGauge(cards, 10),
+    },
   ];
 }
 
-// Tarjetas = amarillas + rojas (como en el comparador); null si no hay ninguno de los dos datos
 function totalCards(stats) {
   if (stats?.yellowCards == null && stats?.redCards == null) return null;
   return (stats.yellowCards ?? 0) + (stats.redCards ?? 0);
 }
 
-// «3 amarillas · 1 roja»
 function cardsDetail(stats) {
   if (totalCards(stats) == null) return null;
   const yellow = stats.yellowCards ?? 0;
@@ -37,17 +65,23 @@ function cardsDetail(stats) {
 
 function mobileStats(stats) {
   return [
-    { label: 'Partidos', value: formatNumber(stats?.played) },
-    { label: 'Goles', value: formatNumber(stats?.goals) },
-    { label: 'Asist.', value: formatNumber(stats?.assists), tone: 'gold' },
-    { label: 'Minutos', value: formatNumber(stats?.minutes) },
-    { label: 'xG', value: formatNumber(stats?.xg, 1) },
-    { label: 'Pase', value: formatPercent(stats?.passAccuracy), tone: 'win' },
+    { label: 'Partidos', value: formatNumber(stats?.played), fill: clampGauge(stats?.played, 38) },
+    { label: 'Goles', value: formatNumber(stats?.goals), fill: clampGauge(stats?.goals, 25) },
+    { label: 'Asist.', value: formatNumber(stats?.assists), tone: 'gold', fill: clampGauge(stats?.assists, 15) },
+    { label: 'Minutos', value: formatNumber(stats?.minutes), fill: clampGauge(stats?.minutes, 3420) },
+    { label: 'xG', value: formatNumber(stats?.xg, 1), fill: clampGauge(stats?.xg, 20) },
+    {
+      label: 'Pase',
+      value: formatPercent(stats?.passAccuracy),
+      tone: 'win',
+      fill: clampGauge(stats?.passAccuracy, 100),
+    },
   ];
 }
 
-// Sin estadísticas en la temporada (stats = null), un aviso en vez de seis «—»
 export default function PlayerStats({ player, season, stats, ranks, isMobile }) {
+  const { theme } = useTheme();
+
   if (!stats) {
     return (
       <div className="player-card">
@@ -67,6 +101,11 @@ export default function PlayerStats({ player, season, stats, ranks, isMobile }) 
           <span className="player-stat__value">{stat.value}</span>
           <span className="player-stat__label">{stat.label}</span>
           {!isMobile && <span className="player-stat__detail">{stat.detail ?? MISSING}</span>}
+          {theme === 'scouting' && (
+            <span className="player-stat__meter" aria-hidden="true">
+              <span style={{ width: `${stat.fill}%` }} />
+            </span>
+          )}
         </li>
       ))}
     </ul>

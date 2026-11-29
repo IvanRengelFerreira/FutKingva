@@ -4,11 +4,10 @@ import './Navbar.css';
 import MobileMenu from '../MobileMenu/MobileMenu.jsx';
 import UserMenu from './UserMenu.jsx';
 import Notifications from '../Notifications/Notifications.jsx';
-import { DESKTOP_QUERY } from './breakpoints.js';
+import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher.jsx';
 import { MAIN_LINKS, MY_ZONE_LINKS, navLinkClass } from '../navigation.js';
 import { useSession } from '../../context/SessionContext.jsx';
-import logo from '../../assets/logo.svg';
-import logoMobile from '../../assets/logo-mobile.svg';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import searchIcon from '../../assets/icon-search.svg';
 import searchIconLight from '../../assets/icon-search-light.svg';
 import menuIcon from '../../assets/icon-menu.svg';
@@ -16,35 +15,30 @@ import menuIcon from '../../assets/icon-menu.svg';
 // Enlaces del menú principal: los mismos que en el MobileMenu (ver navigation.js).
 const LINKS = [...MAIN_LINKS, ...MY_ZONE_LINKS];
 
-// Navbar: versión de escritorio y, por debajo de 1440 px, versión móvil con ☰.
-// Sin sesión: «Iniciar sesión» y «Registrarse». Con sesión: campana y usuario (ver SessionContext).
-// Diseño: Figma › Mockups › Componentes de mockup › Cabecera y Cabecera móvil (en Figma se llaman así) › Sesión=No / Sesión=Sí
+// Navbar: versión de escritorio y versión móvil con ☰ según el breakpoint del diseño activo.
 export default function Navbar() {
   const navigate = useNavigate();
   const { user } = useSession();
+  const { assets, desktopQuery, mobileMaxQuery } = useTheme();
   const { pathname, search } = useLocation();
-  // En Resultados de búsqueda, el buscador enseña lo buscado; en las demás páginas sale vacío
   const searchedText = pathname === '/buscar' ? (new URLSearchParams(search).get('q') ?? '') : '';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
 
-  // Al cerrar el menú, el foco vuelve al botón ☰.
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
     menuButtonRef.current?.focus();
   }, []);
 
-  // Si la ventana se agranda hasta el tamaño de escritorio con el menú abierto, se cierra.
   useEffect(() => {
-    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const desktop = window.matchMedia(desktopQuery);
     function handleChange(e) {
       if (e.matches) setMenuOpen(false);
     }
     desktop.addEventListener('change', handleChange);
     return () => desktop.removeEventListener('change', handleChange);
-  }, []);
+  }, [desktopQuery]);
 
-  // Al pulsar Enter en el buscador se va a Resultados de búsqueda con el texto en la dirección (?q=…).
   function handleSearch(e) {
     e.preventDefault();
     const query = e.currentTarget.elements.q.value.trim();
@@ -69,8 +63,8 @@ export default function Navbar() {
       <Link className="navbar__brand" to="/" aria-label="FutKingva, ir a Inicio">
         {/* En móvil el logo es el de 30 px */}
         <picture>
-          <source media="(max-width: 1439px)" srcSet={logoMobile} />
-          <img className="navbar__logo" src={logo} alt="" width="36" height="36" />
+          <source media={mobileMaxQuery} srcSet={assets.logoMobile} />
+          <img className="navbar__logo" src={assets.logo} alt="" width="36" height="36" />
         </picture>
         <span className="navbar__name">
           <span className="navbar__title">FUTKINGVA</span>
@@ -79,7 +73,6 @@ export default function Navbar() {
       </Link>
 
       <nav className="navbar__menu" aria-label="Menú principal">
-        {/* NavLink marca el enlace de la página actual («end» en Inicio para que no se marque siempre) */}
         {LINKS.map((link) => (
           <NavLink
             key={link.path}
@@ -113,6 +106,8 @@ export default function Navbar() {
         <Link className="navbar__search-link" to="/buscar" aria-label="Buscar">
           <img src={searchIconLight} alt="" width="18" height="18" />
         </Link>
+
+        <ThemeSwitcher />
 
         {user ? (
           <>

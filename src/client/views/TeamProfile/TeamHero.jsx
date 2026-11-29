@@ -2,22 +2,19 @@ import { useLocation } from 'react-router';
 import Crest from '../../components/Crest/Crest.jsx';
 import FormGuide from '../../components/FormGuide/FormGuide.jsx';
 import Button from '../../components/Button/Button.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import { useSession } from '../../context/SessionContext.jsx';
 import { useUserData } from '../../context/UserDataContext.jsx';
 import starIcon from '../../assets/icon-star.svg';
 
 // Cabecera de la ficha de equipo: escudo grande, liga y puesto, nombre, estadio · entrenador · fundación,
 // forma y los botones «Seguir equipo» y «Ver clasificación».
-// En móvil va centrada, con el escudo más pequeño y los textos cortos.
-// «Seguir equipo» sin sesión lleva a Acceso (y al entrar vuelve aquí); con sesión lo añade a los favoritos de Mi perfil.
-// Diseño: Figma › Mockups › 03 · Ficha de equipo › Cabecera de ficha
-// https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=44-193
-// season: la de los datos; si no es la actual, se dice en el antetítulo («LaLiga 2016/17 · 3.º»)
 export default function TeamHero({ team, row, season }) {
+  const { theme } = useTheme();
   const { user } = useSession();
   const { pathname } = useLocation();
   const { favoriteTeams, toggleFavoriteTeam } = useUserData();
-  const following = Boolean(user) && favoriteTeams.includes(team.id); // sin sesión no hay favoritos
+  const following = Boolean(user) && favoriteTeams.includes(team.id);
 
   const competition = season && !season.isCurrent ? `${team.competition} ${season.label}` : team.competition;
   const eyebrow = row ? `${competition} · ${row.position}.º` : competition;
@@ -33,10 +30,20 @@ export default function TeamHero({ team, row, season }) {
     ? { onClick: () => toggleFavoriteTeam(team.id), 'aria-pressed': following }
     : { to: '/acceso', state: { from: pathname } };
 
+  const isBroadcast = theme === 'broadcast';
+  const heroStyle =
+    isBroadcast && team.color ? { '--team-color': team.color, '--team-primary': team.color } : undefined;
+
   return (
-    <header className="team-hero">
-      <Crest team={team} size={128} className="team-hero__crest team-hero__crest--desktop" />
-      <Crest team={team} size={92} className="team-hero__crest team-hero__crest--mobile" />
+    <header className="team-hero" style={heroStyle}>
+      {isBroadcast && (
+        <span className="team-hero__watermark" aria-hidden="true">
+          {team.founded ? `${team.code} · ${team.founded}` : team.code}
+        </span>
+      )}
+
+      <Crest team={team} size={isBroadcast ? 124 : 128} className="team-hero__crest team-hero__crest--desktop" />
+      <Crest team={team} size={isBroadcast ? 90 : 92} className="team-hero__crest team-hero__crest--mobile" />
 
       <div className="team-hero__text">
         <p className="team-hero__eyebrow">{eyebrow}</p>
