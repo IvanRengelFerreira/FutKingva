@@ -156,7 +156,7 @@ export default function Analysis() {
       <div className="analysis__latest">
         <div className="analysis__latest-header">
           <h2 className="analysis__latest-title">Últimos análisis</h2>
-          <p className="analysis__sort">Ordenar: más recientes</p>
+          <p className="analysis__sort">Los más recientes primero</p>
         </div>
 
         {error ? (
