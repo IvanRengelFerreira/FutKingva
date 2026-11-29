@@ -2,7 +2,9 @@
 // Base común: middlewares, comprobación de estado y formato de errores.
 // Las rutas de cada página se montan en la zona marcada más abajo.
 
+import { existsSync } from 'node:fs';
 import express from 'express';
+import { config } from './config.js';
 import { prisma } from './db.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { sessionMiddleware } from './middleware/session.js';
@@ -30,6 +32,7 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   // Los ids de la BD son bigint: en JSON salen como número (JSON.stringify no sabe convertir BigInt)
   app.set('json replacer', (key, value) => (typeof value === 'bigint' ? Number(value) : value));
   app.use(express.json({ limit: '100kb' }));
@@ -68,6 +71,11 @@ export function createApp() {
 
   // Cualquier otra ruta de la API → 404 en el formato común
   app.use('/api', notFound);
+
+  // La web compilada (Docker): index.html y sus archivos. Las rutas de la web van tras «#» (HashRouter),
+  // así que basta con servir la carpeta. En desarrollo no existe y la web la sirve Vite.
+  if (existsSync(config.clientDir)) app.use(express.static(config.clientDir));
+
   app.use(errorHandler);
 
   return app;

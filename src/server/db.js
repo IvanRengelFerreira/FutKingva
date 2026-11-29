@@ -1,5 +1,5 @@
 // Instancia única de Prisma Client para todo el servidor.
-// El cliente se genera (no está en git): `npx prisma@7.10.1 generate` desde src/server.
+// El cliente se genera (no está en git): `npm run db:generate` desde src/server.
 // Es TypeScript y Node (≥ 22.18) lo ejecuta sin compilar.
 
 import { existsSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { config } from './config.js';
 import { TEAM_SUMMARY_FIELDS } from './utils/teams.js';
 
 if (!existsSync(new URL('./generated/prisma/client.ts', import.meta.url))) {
-  throw new Error('Falta el cliente de Prisma: ejecuta `npx prisma@7.10.1 generate` en src/server.');
+  throw new Error('Falta el cliente de Prisma: ejecuta `npm run db:generate` en src/server.');
 }
 
 const { PrismaClient } = await import('./generated/prisma/client.ts');

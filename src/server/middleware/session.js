@@ -32,7 +32,7 @@ export const sessionMiddleware = session({
   cookie: {
     httpOnly: true, // El JavaScript de la web no puede leerla
     sameSite: 'lax', // No se envía desde formularios de otras webs
-    secure: config.isProduction, // Solo por HTTPS en producción
+    secure: config.cookieSecure, // Solo por HTTPS (en producción; ver COOKIE_SECURE en config.js)
     // Sin maxAge: dura hasta cerrar el navegador. «Recordarme» lo cambia al iniciar sesión.
   },
 });
@@ -50,7 +50,7 @@ export function destroySession(req, res) {
     if (!req.session) return resolve();
     req.session.destroy((error) => {
       if (error) return reject(error);
-      res?.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: config.isProduction });
+      res?.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: config.cookieSecure });
       resolve();
     });
   });

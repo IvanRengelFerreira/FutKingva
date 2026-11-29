@@ -1,6 +1,5 @@
-// Configuración de Prisma 7 (la leen los comandos `npx prisma ...` lanzados desde src/server).
-// Prisma no está instalado en el proyecto, así que no se importa `prisma/config`:
-// se exporta un objeto simple con la misma forma.
+// Configuración de Prisma 7 (la leen los comandos `npx prisma ...` y `npm run db:*` lanzados desde src/server).
+// Es un objeto simple con la forma de `defineConfig` de `prisma/config`.
 // Prisma 7 no carga el .env por su cuenta → lo carga Node (process.loadEnvFile).
 try {
   process.loadEnvFile('.env');
@@ -10,7 +9,7 @@ try {
 
 export default {
   schema: 'prisma/schema.prisma',
-  // Migraciones (Prisma Migrate): 0_init crea el esquema completo. Ver su cabecera.
+  // Migraciones (Prisma Migrate): una sola, 0_init, con el esquema completo. Ver su cabecera.
   migrations: {
     path: 'prisma/migrations',
   },

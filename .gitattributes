@@ -3,3 +3,8 @@
 # a CRLF en Windows, el checksum cambia y «prisma migrate dev» propone borrar la base de datos.
 *.sql text eol=lf
 src/server/prisma/migrations/migration_lock.toml text eol=lf
+
+# Scripts que se ejecutan dentro de los contenedores (Linux): con CRLF fallan.
+*.sh text eol=lf
+# Volcado de datos de fútbol (pg_dump -Fc): binario, sin tocar saltos de línea.
+*.dump binary

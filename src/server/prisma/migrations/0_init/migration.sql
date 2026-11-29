@@ -1,20 +1,24 @@
 -- =====================================================================
 -- FutKingva · Migración inicial (0_init): esquema completo de la base de datos
 -- =====================================================================
--- Es el punto de partida de Prisma Migrate. Crea las 26 tablas VACÍAS.
+-- Única migración del proyecto: crea las 28 tablas VACÍAS, con sus CHECK, índices y triggers.
+-- El 28/11/2026 se unificaron aquí las 6 migraciones anteriores (0_init, articles_content,
+-- player_advanced_stats, player_photos, match_appearances_rating y referee_photos); el esquema
+-- resultante es idéntico (comprobado con pg_dump --schema-only).
 --
---   BD nueva:      npx prisma@7.10.1 migrate deploy                    (desde src/server)
---   BD que ya tenía estas tablas (creada antes con schema.sql):
---                  npx prisma@7.10.1 migrate resolve --applied 0_init  (la marca como aplicada)
+--   BD nueva:                         npm run db:migrate        (= prisma migrate deploy, desde src/server)
+--   BD que tenía las 6 migraciones:   npm run db:baseline       (una vez: deja solo 0_init como aplicada,
+--                                                                sin tocar los datos)
+--   Datos de fútbol de ejemplo:       npm run db:load-data      (ver db/README.md)
 --
 -- Cambiar el esquema a partir de ahora = una migración nueva:
 --   1. Cambiar prisma/schema.prisma.
---   2. npx prisma@7.10.1 migrate dev --create-only --name <cambio>
+--   2. npx prisma migrate dev --create-only --name <cambio>
 --   3. REVISAR el SQL generado antes de aplicarlo: Prisma no conoce los CHECK, los triggers
 --      de updated_at ni los índices sobre expresiones (lower(email), lower(name)) de este
 --      archivo; si la migración nueva intenta borrarlos (DROP INDEX / DROP CONSTRAINT), quitar
 --      esas líneas. Lo que Prisma no sabe expresar se escribe a mano en el migration.sql.
---   4. npx prisma@7.10.1 migrate dev   (aplica la migración y regenera el cliente)
+--   4. npx prisma migrate dev   (aplica la migración y regenera el cliente)
 --   Si migrate dev propone RESETEAR la base de datos, responder que NO: borraría todos los datos.
 --
 -- Convenciones:
@@ -23,8 +27,10 @@
 --   · Todos los ids son numéricos: bigint (64 bits) GENERATED ALWAYS AS IDENTITY,
 --     y bigint también en todas las claves ajenas. Nunca ids de texto.
 --   · Ids de las tres fuentes en columnas propias, únicas, para sincronizar sin duplicar:
---       fd_id = football-data.org · af_id = API-Football · tm_id = Transfermarkt
+--       fd_id = football-data.org · af_id = API-Football · tm_id = Transfermarkt · fm_id = FotMob
 --     (la competición de Transfermarkt es un código, 'ES1', y va en tm_code)
+--   · Las columnas que se añadieron después (fm_id, fotos, estadísticas avanzadas…) van al final
+--     de su tabla: es el orden real de las columnas en la BD.
 --   · La tabla `session` es la excepción: su formato lo fija connect-pg-simple (sid de texto).
 --   · Origen de cada dato (data_source) para mostrar «estimado» o «corregido por un editor»
 --     y para que la sincronización no pise lo que ha puesto un editor.
@@ -38,7 +44,8 @@ CREATE TYPE user_role        AS ENUM ('USER', 'EDITOR', 'ADMIN');
 CREATE TYPE user_status      AS ENUM ('ACTIVE', 'BLOCKED');
 
 -- De dónde sale un dato
-CREATE TYPE data_source      AS ENUM ('FOOTBALL_DATA', 'API_FOOTBALL', 'TRANSFERMARKT', 'EDITOR', 'ESTIMATED', 'SIMULATOR');
+CREATE TYPE data_source      AS ENUM ('FOOTBALL_DATA', 'API_FOOTBALL', 'TRANSFERMARKT', 'EDITOR', 'ESTIMATED', 'SIMULATOR',
+                                      'FOTMOB', 'FBREF');
 
 -- Estados de partido de football-data.org (se guardan tal cual)
 CREATE TYPE match_status     AS ENUM ('SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED', 'FINISHED', 'SUSPENDED', 'POSTPONED', 'CANCELLED', 'AWARDED');
@@ -122,8 +129,11 @@ CREATE TABLE teams (
   af_id          bigint      UNIQUE,
   tm_id          bigint      UNIQUE,
   updated_at     timestamptz NOT NULL DEFAULT now(),
+  fm_id          bigint,                                     -- FotMob (único: índice de abajo)
   CHECK (venue_capacity IS NULL OR venue_capacity > 0)
 );
+
+CREATE UNIQUE INDEX teams_fm_id_key ON teams (fm_id);
 
 -- Qué equipos juegan cada temporada y con qué entrenador
 CREATE TABLE season_teams (
@@ -152,11 +162,19 @@ CREATE TABLE players (
   af_id             bigint         UNIQUE,
   tm_id             bigint         UNIQUE,
   updated_at        timestamptz    NOT NULL DEFAULT now(),
+  fm_id             bigint,                                  -- FotMob (único: índice de abajo)
+  photo_source      data_source,                             -- de dónde sale el retrato (NULL si no hay)
   CHECK (height_cm IS NULL OR height_cm BETWEEN 140 AND 220),
   CHECK (shirt_number IS NULL OR shirt_number BETWEEN 1 AND 99),
-  CHECK (market_value_eur IS NULL OR market_value_eur >= 0)
+  CHECK (market_value_eur IS NULL OR market_value_eur >= 0),
+  -- Sin cadenas vacías ni siluetas genéricas de Transfermarkt (default.jpg): sin retrato, la web pone iniciales
+  CONSTRAINT players_photo_url_check
+    CHECK (photo_url IS NULL OR (length(btrim(photo_url)) > 0 AND photo_url NOT LIKE '%/default.jpg%')),
+  CONSTRAINT players_photo_source_check
+    CHECK ((photo_url IS NULL) = (photo_source IS NULL))
 );
 
+CREATE UNIQUE INDEX players_fm_id_key ON players (fm_id);
 CREATE INDEX players_team_idx ON players (team_id);
 CREATE INDEX players_name_idx ON players (lower(name));    -- búsqueda por nombre (RF10)
 
@@ -170,9 +188,19 @@ CREATE TABLE referees (
   first_season   smallint,                                   -- año de debut en Primera
   fd_id          bigint      UNIQUE,
   af_id          bigint      UNIQUE,
-  updated_at     timestamptz NOT NULL DEFAULT now()
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  fm_id          bigint,                                     -- FotMob (único: índice de abajo)
+  photo_url      text,
+  photo_source   data_source,                                -- de dónde sale el retrato (NULL si no hay)
+  -- Las mismas garantías que el retrato de players
+  CONSTRAINT referees_photo_url_check
+    CHECK (photo_url IS NULL OR (length(btrim(photo_url)) > 0 AND photo_url NOT LIKE '%/default.jpg%')),
+  CONSTRAINT referees_photo_source_check
+    CHECK ((photo_url IS NULL) = (photo_source IS NULL))
 );
 -- Transfermarkt no da id de árbitro, solo el nombre: se empareja por nombre al importar.
+
+CREATE UNIQUE INDEX referees_fm_id_key ON referees (fm_id);
 
 -- =====================================================================
 -- 3. Partidos, eventos y estadísticas por partido
@@ -204,6 +232,7 @@ CREATE TABLE matches (
   af_id           bigint       UNIQUE,
   tm_id           bigint       UNIQUE,
   updated_at      timestamptz  NOT NULL DEFAULT now(),
+  fm_id           bigint,                                    -- FotMob (único: índice de abajo)
   CHECK (home_team_id <> away_team_id),
   CHECK (home_goals IS NULL OR home_goals >= 0),
   CHECK (away_goals IS NULL OR away_goals >= 0),
@@ -212,6 +241,7 @@ CREATE TABLE matches (
   CHECK (status <> 'FINISHED' OR (home_goals IS NOT NULL AND away_goals IS NOT NULL))
 );
 
+CREATE UNIQUE INDEX matches_fm_id_key   ON matches (fm_id);
 CREATE INDEX matches_season_matchday_idx ON matches (season_id, matchday);
 CREATE INDEX matches_date_idx            ON matches (utc_date);
 CREATE INDEX matches_status_idx          ON matches (status);
@@ -258,10 +288,14 @@ CREATE TABLE appearances (
   yellow_cards smallint    NOT NULL DEFAULT 0,
   red_cards    smallint    NOT NULL DEFAULT 0,
   source       data_source NOT NULL,
+  rating        numeric(3,1),                                -- valoración del partido (0–10, FotMob)
+  pass_accuracy numeric(4,1),                                -- % de pases completados (0–100)
   PRIMARY KEY (match_id, player_id),
   CHECK (minutes BETWEEN 0 AND 130),
   CHECK (goals >= 0 AND assists >= 0),
-  CHECK (yellow_cards BETWEEN 0 AND 2 AND red_cards BETWEEN 0 AND 1)
+  CHECK (yellow_cards BETWEEN 0 AND 2 AND red_cards BETWEEN 0 AND 1),
+  CONSTRAINT appearances_rating_check        CHECK (rating IS NULL OR rating BETWEEN 0 AND 10),
+  CONSTRAINT appearances_pass_accuracy_check CHECK (pass_accuracy IS NULL OR pass_accuracy BETWEEN 0 AND 100)
 );
 
 CREATE INDEX appearances_player_idx ON appearances (player_id);
@@ -290,12 +324,21 @@ CREATE TABLE player_season_stats (
   source         data_source  NOT NULL,
   field_sources  jsonb        NOT NULL DEFAULT '{}'::jsonb,
   updated_at     timestamptz  NOT NULL DEFAULT now(),
+  -- Estadísticas avanzadas (04 · Ficha de jugador y 10 · Comparador)
+  xg              numeric(5,2),
+  shots_on_target smallint,
+  pass_accuracy   numeric(4,1),                            -- % de pases completados
+  key_passes      smallint,
   PRIMARY KEY (season_id, player_id, team_id),
   CHECK (played >= 0 AND goals >= 0 AND assists >= 0 AND penalties >= 0),
   CHECK (penalties <= goals),
   CHECK (minutes IS NULL OR minutes >= 0),
   CHECK (rating IS NULL OR rating BETWEEN 0 AND 10),
-  CHECK (jsonb_typeof(field_sources) = 'object')
+  CHECK (jsonb_typeof(field_sources) = 'object'),
+  CONSTRAINT player_season_stats_xg_check              CHECK (xg IS NULL OR xg >= 0),
+  CONSTRAINT player_season_stats_shots_on_target_check CHECK (shots_on_target IS NULL OR shots_on_target >= 0),
+  CONSTRAINT player_season_stats_pass_accuracy_check   CHECK (pass_accuracy IS NULL OR pass_accuracy BETWEEN 0 AND 100),
+  CONSTRAINT player_season_stats_key_passes_check      CHECK (key_passes IS NULL OR key_passes >= 0)
 );
 
 CREATE INDEX player_season_stats_player_idx ON player_season_stats (player_id);
@@ -346,14 +389,16 @@ CREATE TABLE standings (
 CREATE TABLE users (
   id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   email         text        NOT NULL UNIQUE,
-  password_hash text        NOT NULL,                        -- bcrypt, coste 12
+  password_hash text        NOT NULL,                        -- scrypt (crypto de Node), ver utils/password.js
   name          text        NOT NULL,
   role          user_role   NOT NULL DEFAULT 'USER',
   status        user_status NOT NULL DEFAULT 'ACTIVE',       -- BLOCKED = no puede iniciar sesión (RF8)
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
+  title         text,                                        -- cargo bajo el autor de un artículo («Editora»…)
   CHECK (email LIKE '%_@_%'),                                -- se guarda tal cual lo escribe el usuario
-  CHECK (length(name) BETWEEN 2 AND 60)
+  CHECK (length(name) BETWEEN 2 AND 60),
+  CONSTRAINT users_title_check CHECK (title IS NULL OR length(title) BETWEEN 1 AND 40)
 );
 
 -- Sin distinguir mayúsculas: «Ivan@x.es» e «ivan@x.es» no pueden ser dos cuentas
@@ -449,24 +494,55 @@ CREATE INDEX notifications_user_idx ON notifications (user_id, is_read, created_
 -- =====================================================================
 
 -- RF7. Si se borra al autor, el artículo se queda sin autor (no se pierde).
+--   body   texto en bloques jsonb, sin HTML (la web lo pinta con React)
+--   cover  portada dibujada { "type": …, … } (la forma la comprueba el servidor; los ids de equipo
+--          de dentro no llevan clave ajena)
+-- «Programado» = PUBLISHED con published_at en el futuro.
 CREATE TABLE articles (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   author_id    bigint         REFERENCES users (id) ON DELETE SET NULL,
   title        text           NOT NULL,
   summary      text,
-  body         text           NOT NULL,
-  cover_url    text,
+  body         jsonb          NOT NULL,
   tags         text[]         NOT NULL DEFAULT '{}',
   status       article_status NOT NULL DEFAULT 'DRAFT',
   published_at timestamptz,
   created_at   timestamptz    NOT NULL DEFAULT now(),
   updated_at   timestamptz    NOT NULL DEFAULT now(),
+  category     text           NOT NULL,
+  cover        jsonb,
   CHECK (length(title) BETWEEN 5 AND 120),
-  CHECK (status <> 'PUBLISHED' OR published_at IS NOT NULL)
+  CHECK (status <> 'PUBLISHED' OR published_at IS NOT NULL),
+  CONSTRAINT articles_category_check CHECK (category IN ('Táctica', 'Crónica', 'Previa', 'Datos')),
+  CONSTRAINT articles_body_check     CHECK (jsonb_typeof(body) = 'array'),
+  CONSTRAINT articles_cover_check    CHECK (cover IS NULL OR (jsonb_typeof(cover) = 'object' AND cover ? 'type'))
 );
 
 CREATE INDEX articles_status_idx ON articles (status, published_at DESC);
 CREATE INDEX articles_author_idx ON articles (author_id);
+
+-- Visitas por día: única fuente de las visitas. Cada GET /api/articles/:id hace
+-- INSERT … ON CONFLICT (article_id, day) DO UPDATE SET views = views + 1 (no toca `articles`,
+-- así no salta su trigger de updated_at). Total = SUM(views); «Visitas este mes» (17) = SUM por `day`.
+CREATE TABLE article_daily_views (
+  article_id bigint  NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
+  day        date    NOT NULL,
+  views      integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (article_id, day),
+  CHECK (views >= 0)
+);
+
+CREATE INDEX article_daily_views_day_idx ON article_daily_views (day);
+
+-- Artículos guardados por cada usuario (botón «Guardar» de 09 · Artículo)
+CREATE TABLE saved_articles (
+  user_id    bigint      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  article_id bigint      NOT NULL REFERENCES articles (id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, article_id)
+);
+
+CREATE INDEX saved_articles_article_idx ON saved_articles (article_id);
 
 -- Historial de «Actualizar datos» del editor (página 19)
 CREATE TABLE player_data_changes (
@@ -517,7 +593,7 @@ CREATE TABLE contact_messages (
 -- Una fila por ejecución: «Última actualización» en los paneles y diagnóstico de errores
 CREATE TABLE sync_runs (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  source      data_source NOT NULL,                          -- FOOTBALL_DATA, API_FOOTBALL, TRANSFERMARKT
+  source      data_source NOT NULL,                          -- FOOTBALL_DATA, API_FOOTBALL, TRANSFERMARKT, FOTMOB…
   resource    text        NOT NULL,                          -- 'matches', 'teams', 'live', 'history'…
   season_id   bigint      REFERENCES seasons (id) ON DELETE SET NULL,
   status      sync_status NOT NULL DEFAULT 'RUNNING',

@@ -168,10 +168,12 @@ const shown = (field) => (submitted ? errors[field] : null) ?? serverFields[fiel
 Nunca a mano. Una migración nueva, **una persona a la vez** y avisando al resto:
 
 1. Cambia `prisma/schema.prisma`.
-2. `npx prisma@7.10.1 migrate dev --create-only --name <qué-cambia>`.
+2. `npx prisma migrate dev --create-only --name <qué-cambia>`.
 3. **Revisa el SQL generado**: Prisma no conoce los CHECK, los triggers ni los índices sobre expresiones (`lower(email)`) y puede intentar borrarlos.
-4. `npx prisma@7.10.1 migrate dev` para aplicarla y `git add` de la carpeta nueva de `prisma/migrations/`.
-5. Los demás, después de `git pull`: `npx prisma@7.10.1 migrate deploy` y `npx prisma@7.10.1 generate`.
+4. `npx prisma migrate dev` para aplicarla y `git add` de la carpeta nueva de `prisma/migrations/`.
+5. Los demás, después de `git pull`: `npm run db:migrate` y `npm run db:generate`.
+
+Hasta el 28/11/2026 había 6 migraciones; ahora solo `0_init` (ver su cabecera). El CLI de Prisma está instalado en el proyecto (`npm install`), en la versión exacta 7.10.1: `npx prisma` usa esa.
 
 ## 8. Código limpio
 

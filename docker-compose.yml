@@ -1,10 +1,17 @@
-# Servicios de FutKingva para desarrollo.
-# De momento solo la base de datos; al final se añadirá el servidor (servicio «app»).
+# Servicios de FutKingva (desde la raíz del repositorio; ver README.md).
 #
-#   docker compose up -d db     → arranca PostgreSQL en segundo plano
-#   docker compose ps           → comprueba que está «healthy»
-#   docker compose down         → lo para (los datos se conservan en el volumen)
-#   docker compose down -v      → lo para y BORRA los datos (BD desde cero)
+# Aplicación completa (web + API + BD con datos de ejemplo), en http://localhost:3000:
+#   cp .env.example .env               → y rellenar SESSION_SECRET
+#   docker compose up --build -d       → construye la imagen y lo arranca todo
+#   docker compose logs -f app         → ver el servidor
+#   docker compose down                → lo para (los datos se conservan en el volumen)
+#
+# Desarrollo (servidor con npm run dev y web con Vite fuera de Docker): solo la base de datos.
+#   docker compose up -d db
+#   docker compose down -v             → ⚠ lo para y BORRA los datos (BD desde cero)
+#
+# Al arrancar se ejecutan en orden: db → migrate (prisma migrate deploy) → data (datos de fútbol, solo si
+# la BD está vacía) → seed (cuentas de demo y artículos de ejemplo) → app.
 
 services:
   db:
@@ -13,7 +20,7 @@ services:
     restart: unless-stopped
     environment:
       # Credenciales solo para desarrollo local (no es un servidor público).
-      # Si se cambian, hay que cambiar también DATABASE_URL en src/server/.env
+      # Si se cambian, hay que cambiar también DATABASE_URL en src/server/.env y en este archivo.
       POSTGRES_USER: futkingva
       POSTGRES_PASSWORD: futkingva
       POSTGRES_DB: futkingva
@@ -27,6 +34,76 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Aplica las migraciones de Prisma (una sola: prisma/migrations/0_init) y termina
+  migrate:
+    build: .
+    image: futkingva-app
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://futkingva:futkingva@db:5432/futkingva
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # Carga los datos de fútbol de src/server/db/football-data.dump si la BD está vacía, y termina.
+  # Usa la imagen de PostgreSQL porque trae pg_restore. En desarrollo: npm run db:load-data
+  data:
+    image: postgres:17-alpine
+    command: ["sh", "/data/load-data.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: futkingva
+      PGPASSWORD: futkingva
+      PGDATABASE: futkingva
+    volumes:
+      - ./src/server/db:/data:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # Cuentas de demo (una por rol) y artículos de ejemplo. Se pueden repetir sin duplicar.
+  # ⚠ La contraseña de demo es pública: en un servidor real, quitar este servicio.
+  seed:
+    image: futkingva-app
+    command: ["sh", "-c", "node seed/demoUsers.js && node seed/articles.js"]
+    environment:
+      DATABASE_URL: postgresql://futkingva:futkingva@db:5432/futkingva
+      SESSION_SECRET: ${SESSION_SECRET:-}
+    depends_on:
+      data:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # La aplicación: API, tiempo real y la web compilada en el mismo puerto
+  app:
+    build: .
+    image: futkingva-app
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://futkingva:futkingva@db:5432/futkingva
+      # Obligatoria: texto largo y aleatorio en el .env de la raíz (ver .env.example)
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # http://localhost no es HTTPS: la cookie de sesión no puede ser «secure» (con HTTPS, true)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SIMULATOR_TICK_MS: ${SIMULATOR_TICK_MS:-3000}
+      # Opcional: botones de sincronización de 20 · Administración
+      FOOTBALL_ORG_API: ${FOOTBALL_ORG_API:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   db-data:

@@ -1,13 +1,34 @@
 # Servidor de FutKingva — puesta en marcha
 
-Guía paso a paso para tener el servidor y la base de datos funcionando en tu ordenador.
+Guía paso a paso para **desarrollar**: el servidor con `npm run dev`, la web con Vite y la base de datos en Docker.
 Todos los comandos son para **PowerShell** (Windows).
+
+> ¿Solo quieres ver la aplicación funcionando? Con Docker basta un comando: mira el
+> [README de la raíz](../../README.md#ejecutar-con-docker).
 
 ## Qué necesitas
 
 - **Node.js 22.18 o superior.** Compruébalo con `node -v`.
 - **Docker Desktop** instalado y **abierto**.
-- El archivo **`futkingva-2026-11-16.dump`** con los datos (te lo pasa Ivan). Guárdalo en una carpeta fácil, por ejemplo `C:\datos\`.
+
+Los datos de fútbol vienen en el repositorio (`db/football-data.dump`): no hace falta pedírselos a nadie.
+
+## ¿Ya tenías la base de datos de antes del 28/11/2026?
+
+El 28/11 las 6 migraciones se unificaron en una sola (`prisma/migrations/0_init`). Tu base de datos tiene
+registradas las 6 antiguas y hay que decirle a Prisma que ahora solo existe `0_init`. **Los datos no se tocan.**
+Una sola vez, dentro de `src/server`:
+
+```powershell
+git pull
+npm install
+npm run db:baseline
+npm run db:generate
+```
+
+`db:baseline` termina diciendo **`Database schema is up to date!`**. Si dice que el registro «no es el esperado»,
+no ha cambiado nada: avisa a Ivan. ⚠ No ejecutes `migrate dev` ni `migrate reset` antes de esto: propondrían
+borrar la base de datos.
 
 ## Primera vez
 
@@ -31,28 +52,7 @@ docker compose up -d --wait db
 
 El comando termina cuando la base de datos está lista (`Container futkingva-db Healthy`).
 
-> **¿Ya habías arrancado esta base de datos antes?** Para cargar los datos tiene que estar vacía.
-> El siguiente comando **borra todo lo que tenga** (no se puede deshacer). Si nunca has guardado
-> nada tuyo en ella, no pierdes nada:
->
-> ```powershell
-> docker compose down -v
-> docker compose up -d --wait db
-> ```
-
-### 3. Cargar los datos
-
-Cambia `C:\datos\` por la carpeta donde guardaste el archivo:
-
-```powershell
-docker cp C:\datos\futkingva-2026-11-16.dump futkingva-db:/tmp/datos.dump
-docker exec futkingva-db pg_restore -U futkingva -d futkingva --no-owner /tmp/datos.dump
-docker exec futkingva-db rm /tmp/datos.dump
-```
-
-Si no sale ningún error, está todo cargado: tablas, datos y el registro de migraciones.
-
-### 4. Crear el archivo `.env`
+### 3. Crear el archivo `.env`
 
 ```powershell
 cd src/server
@@ -67,45 +67,52 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Si el puerto 3000 ya lo usa otra aplicación, abre `.env` y cambia `PORT=3000` por otro (por ejemplo `PORT=3100`).
 
-### 5. Instalar las dependencias
+### 4. Instalar las dependencias
 
-Dentro de `src/server`:
+Dentro de `src/server` (instala también el CLI de Prisma, en la versión exacta del proyecto):
 
 ```powershell
 npm install
 ```
 
-### 6. Generar el cliente de Prisma
+### 5. Crear las tablas y el cliente de Prisma
 
 Dentro de `src/server`:
 
 ```powershell
-npx prisma@7.10.1 generate
+npm run db:migrate
+npm run db:generate
 ```
 
-Si pregunta `Ok to proceed? (y)`, escribe `y` y pulsa Enter.
+`db:migrate` crea las 28 tablas vacías (la migración única `0_init`). `db:generate` crea el cliente de Prisma
+en `generated/` (no está en git).
 
-### 7. Comprobar que la base de datos está al día
+### 6. Cargar los datos de fútbol
 
 Dentro de `src/server`:
 
 ```powershell
-npx prisma@7.10.1 migrate status
+npm run db:load-data
 ```
 
-Tiene que decir **`Database schema is up to date!`**.
+Carga equipos, jugadores, partidos, clasificaciones y árbitros de todas las temporadas desde
+`db/football-data.dump` (tarda un minuto). Solo carga si la base de datos no tiene equipos, así que repetirlo no
+duplica nada.
 
-### 8. Crear las cuentas de prueba
+### 7. Crear las cuentas de prueba y los artículos
 
 Dentro de `src/server`:
 
 ```powershell
 npm run seed:demo
+npm run seed:articles
 ```
 
-Crea `usuario@futkingva.es`, `editor@futkingva.es` y `admin@futkingva.es` (contraseña `futkingva2026`), que son las que usan los botones «Acceso rápido de prueba» de la página de Acceso. Se puede repetir sin problema: si ya existen, las deja como nuevas.
+Crea `usuario@futkingva.es`, `editor@futkingva.es` y `admin@futkingva.es` (contraseña `futkingva2026`), que son
+las que usan los botones «Acceso rápido de prueba» de la página de Acceso, y los 10 artículos de ejemplo.
+Se puede repetir sin problema: lo que ya existe lo deja como nuevo.
 
-### 9. Arrancar el servidor
+### 8. Arrancar el servidor
 
 Dentro de `src/server`:
 
@@ -115,7 +122,7 @@ npm run dev
 
 Abre <http://localhost:3000/api/health> (o el puerto que pusieras). Tiene que salir `"status":"ok"`.
 
-### 10. Arrancar la web
+### 9. Arrancar la web
 
 En **otra** terminal, desde la carpeta del repositorio:
 
@@ -125,7 +132,7 @@ npm install
 npm run dev
 ```
 
-### 11. Probar el tiempo real (opcional)
+### 10. Probar el tiempo real (opcional)
 
 Los avisos en directo van por Socket.IO, en el mismo puerto que la API. Vite lo reenvía con el mismo proxy que `/api`.
 
@@ -142,24 +149,36 @@ Cada minuto simulado dura `SIMULATOR_TICK_MS` milisegundos (3000 si no se pone e
 2. `npm run dev` en `src/server`.
 3. `npm run dev` en `src/client`.
 
-Después de un `git pull`, si ha llegado una migración nueva (carpeta nueva en `prisma/migrations/`), ejecuta en `src/server`:
+Después de un `git pull`, si ha llegado una migración nueva (carpeta nueva en `prisma/migrations/`), ejecuta en
+`src/server`:
 
 ```powershell
-npx prisma@7.10.1 migrate deploy
-npx prisma@7.10.1 generate
+npm run db:migrate
+npm run db:generate
 ```
+
+## Comandos de la base de datos
+
+| Comando                     | Qué hace                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `npm run db:migrate`        | Aplica las migraciones pendientes (`prisma migrate deploy`).                      |
+| `npm run db:generate`       | Genera el cliente de Prisma en `generated/`.                                      |
+| `npm run db:load-data`      | Carga los datos de fútbol de `db/football-data.dump` si la BD está vacía.         |
+| `npm run db:baseline`       | Una vez: pasa una BD de antes del 28/11 a la migración única (no toca los datos). |
+| `npx prisma migrate status` | Dice si la BD está al día.                                                        |
 
 ## Si algo falla
 
-| Mensaje                                                                     | Solución                                                                            |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `Falta el cliente de Prisma`                                                | Paso 6                                                                              |
-| `Falta la variable de entorno DATABASE_URL` o `SESSION_SECRET`              | Paso 4                                                                              |
-| `/api/health` responde `SERVICE_UNAVAILABLE` (503)                          | Docker Desktop cerrado o la BD parada → paso 2                                      |
-| `EADDRINUSE` (puerto ocupado) o `/api/health` muestra otra web              | Otra aplicación usa ese puerto → cambia `PORT=` en `.env`                           |
-| `pg_restore: error: ... already exists`                                     | La BD ya tenía tablas → empieza de cero (abajo, borra los datos) y repite el paso 3 |
-| `migrate status` dice que falta alguna migración                            | `npx prisma@7.10.1 migrate deploy`                                                  |
-| «Faltan las cuentas de prueba» al pulsar Usuario / Editor / Admin en Acceso | Paso 8                                                                              |
+| Mensaje                                                                     | Solución                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `Falta el cliente de Prisma`                                                | `npm run db:generate`                                        |
+| `Falta la variable de entorno DATABASE_URL` o `SESSION_SECRET`              | Paso 3                                                       |
+| `/api/health` responde `SERVICE_UNAVAILABLE` (503)                          | Docker Desktop cerrado o la BD parada → paso 2               |
+| `EADDRINUSE` (puerto ocupado) o `/api/health` muestra otra web              | Otra aplicación usa ese puerto → cambia `PORT=` en `.env`    |
+| `migrate status` dice que hay migraciones que no están en local             | Tu BD es de antes del 28/11 → `npm run db:baseline` (arriba) |
+| `migrate status` dice que falta alguna migración                            | `npm run db:migrate`                                         |
+| La web sale sin equipos ni jugadores                                        | Paso 6                                                       |
+| «Faltan las cuentas de prueba» al pulsar Usuario / Editor / Admin en Acceso | Paso 7                                                       |
 
 ## Empezar de cero
 
@@ -170,8 +189,9 @@ docker compose down -v
 docker compose up -d --wait db
 ```
 
-Y repetir el paso 3.
+Y repetir los pasos 5, 6 y 7.
 
 ## Añadir rutas o cambiar las tablas
 
-Antes de programar, lee **[CONVENCIONES.md](CONVENCIONES.md)**: dónde va cada archivo, el formato del JSON, los errores, cómo proteger una ruta y cómo hacer una migración.
+Antes de programar, lee **[CONVENCIONES.md](CONVENCIONES.md)**: dónde va cada archivo, el formato del JSON, los
+errores, cómo proteger una ruta y cómo hacer una migración.

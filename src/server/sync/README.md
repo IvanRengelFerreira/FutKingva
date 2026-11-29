@@ -1,17 +1,19 @@
 # Estadísticas avanzadas de jugadores de LaLiga (`sync/`)
 
-Guía de referencia sobre la migración `20261126191000_player_advanced_stats`, las fuentes externas utilizadas y cómo ejecutar el importador de estadísticas de jugadores.
+Guía de referencia sobre las columnas de estadísticas avanzadas, las fuentes externas utilizadas y cómo ejecutar los importadores.
+
+> **28/11/2026:** las migraciones `player_advanced_stats`, `player_photos`, `match_appearances_rating` y `referee_photos` que cita esta guía se unificaron en `prisma/migrations/0_init` (la única migración). Lo que se cuenta de cada una sigue valiendo: ahora está todo en `0_init`.
 
 ---
 
-## 1. Qué faltaba en la base de datos y qué añade la migración
+## 1. Qué faltaba en la base de datos y qué se añadió
 
 Antes de este cambio:
 
 - En **2026/27**, `player_season_stats` solo tenía los 103 goleadores de `football-data.org` (partidos, goles, asistencias y penaltis), sin minutos, titularidades, tarjetas ni valoración.
 - En **todas las temporadas (2012/13–2026/27)**, `rating` estaba vacío y no existían columnas para **xG**, **tiros a puerta**, **% de pase** ni **pases clave**, que muestran **04 · Ficha de jugador** y **10 · Comparador**.
 
-La migración `prisma/migrations/20261126191000_player_advanced_stats/migration.sql` añade (sin tocar ningún `CHECK`, índice de expresión ni trigger de `0_init`):
+La antigua migración `player_advanced_stats` (hoy dentro de `0_init`) añadió:
 
 | Tabla / Tipo          | Cambio                         | Restricción / Detalle                                              |
 | --------------------- | ------------------------------ | ------------------------------------------------------------------ |
@@ -70,9 +72,9 @@ Todos los comandos se lanzan desde `src/server` con el contenedor `futkingva-db`
 ```powershell
 cd src/server
 
-# 1. Si acabas de hacer git pull y aún no tenías aplicada la migración:
-npx prisma@7.10.1 migrate deploy
-npx prisma@7.10.1 generate
+# 1. Base de datos al día y cliente de Prisma generado (ver README.md):
+npm run db:migrate
+npm run db:generate
 
 # 2. Probar en seco (no escribe nada en la BD):
 npm run import:stats:dry
@@ -105,7 +107,7 @@ npm run import:referees
 
 ---
 
-## 5. Retratos de futbolistas (`20261127023000_player_photos` e `importPlayerPhotos.js`)
+## 5. Retratos de futbolistas (antigua migración `player_photos` e `importPlayerPhotos.js`)
 
 - **Esquema (`players`):**
   - Añade `photo_source data_source` junto a `photo_url` con restricciones `CHECK` para impedir cadenas vacías o siluetas genéricas (`default.jpg`) y exigir que `(photo_url IS NULL) = (photo_source IS NULL)`.
@@ -119,12 +121,11 @@ npm run import:referees
   4. **Un `fm_id` nuevo solo se guarda junto con su retrato verificado.** Si no hay foto no se guarda nada: `importPlayerStats` empareja por `fm_id` y un enlace dudoso metería las estadísticas de un jugador en otro.
   5. Si falla una plantilla o una búsqueda (429, timeout…), se cuenta como petición fallida y la importación sigue. El buscador va con 2 peticiones a la vez y una pausa de 250 ms entre ellas.
   6. Cada ejecución queda en `sync_runs` (`resource = 'player_photos'`): `OK` con los retratos añadidos (y, si hubo peticiones fallidas, cuántas en `error`) o, si la importación entera falla, `ERROR` con el motivo.
-  - ⚠ Incluso `import:photos:dry` necesita la migración `20261127023000_player_photos` aplicada (lee `photo_source`).
   7. Quienes no tienen retrato oficial en ningún proveedor quedan con `photo_url = NULL` y el componente `<Avatar />` muestra automáticamente sus iniciales.
 
 ---
 
-## 6. Apariciones y valoraciones por partido (`20261128213000_match_appearances_rating` e `importAppearances.js`)
+## 6. Apariciones y valoraciones por partido (antigua migración `match_appearances_rating` e `importAppearances.js`)
 
 - **Esquema (`matches` y `appearances`):**
   - Añade `fm_id bigint UNIQUE` en `matches` para enlazar cada partido real con FotMob y hacer las siguientes importaciones incrementales.
@@ -138,7 +139,7 @@ npm run import:referees
 
 ---
 
-## 7. Árbitros y estadísticas arbitrales (`20261128214500_referee_photos`, `refereeMetadata.js` e `importReferees.js`)
+## 7. Árbitros y estadísticas arbitrales (antigua migración `referee_photos`, `refereeMetadata.js` e `importReferees.js`)
 
 - **Esquema y metadatos (`referees`):**
   - Añade `fm_id bigint UNIQUE`, `photo_url` y `photo_source` con los mismos `CHECK` que en `players`.
@@ -154,10 +155,7 @@ npm run import:referees
 
 - **Esquema y migraciones:**
   - `src/server/prisma/schema.prisma`
-  - `src/server/prisma/migrations/20261126191000_player_advanced_stats/migration.sql`
-  - `src/server/prisma/migrations/20261127023000_player_photos/migration.sql`
-  - `src/server/prisma/migrations/20261128213000_match_appearances_rating/migration.sql`
-  - `src/server/prisma/migrations/20261128214500_referee_photos/migration.sql`
+  - `src/server/prisma/migrations/0_init/migration.sql` (migración única)
 - **Importadores:**
   - `src/server/sync/fotmobClient.js` — descarga de feeds de estadísticas, partidos/detalles por jornada, plantillas, sugerencias y verificación `HEAD` de retratos en FotMob.
   - `src/server/sync/kaggleFbref.js` — descarga y lectura en memoria del ZIP/CSV de Kaggle (`node:zlib`).
