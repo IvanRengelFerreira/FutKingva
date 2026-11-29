@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="408" height="300" viewBox="0 0 408 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="TacticalPitchMini">
+  <line x1="92" y1="8" x2="92" y2="292" stroke="#3DDC97" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="158" y1="8" x2="158" y2="292" stroke="#3DDC97" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="250" y1="8" x2="250" y2="292" stroke="#3DDC97" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="316" y1="8" x2="316" y2="292" stroke="#3DDC97" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="8" y1="102" x2="400" y2="102" stroke="#F5C542" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="5 5"/>
+  <line x1="8" y1="198" x2="400" y2="198" stroke="#F5C542" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="5 5"/>
+  <rect x="8" y="8" width="392" height="284" rx="2" stroke="white" stroke-opacity="0.24" stroke-width="1.4"/>
+  <line x1="8" y1="150" x2="400" y2="150" stroke="white" stroke-opacity="0.24" stroke-width="1.4"/>
+  <circle cx="204" cy="150" r="36" stroke="white" stroke-opacity="0.24" stroke-width="1.4"/>
+  <rect x="132" y="8" width="144" height="46" stroke="white" stroke-opacity="0.22" stroke-width="1.2"/>
+  <rect x="132" y="246" width="144" height="46" stroke="white" stroke-opacity="0.22" stroke-width="1.2"/>
+</g>
+</svg>

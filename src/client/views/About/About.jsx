@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import Avatar from '../../components/Avatar/Avatar.jsx';
-import logo from '../../assets/logo-access.svg';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import chartIcon from '../../assets/icon-chart.svg';
 import compareIcon from '../../assets/icon-compare-info.svg';
 import pitchIcon from '../../assets/icon-pitch-win.svg';
@@ -58,6 +58,8 @@ const TEAM = [
 ];
 
 export default function About() {
+  const { assets } = useTheme();
+
   return (
     <section className="page about">
       <div className="about__intro">
@@ -88,7 +90,7 @@ export default function About() {
             <rect x="24" y="108" width="74.4" height="144" />
             <rect x="521.6" y="108" width="74.4" height="144" />
           </svg>
-          <img className="about__logo" src={logo} alt="" />
+          <img className="about__logo" src={assets.logoAccess} alt="" />
           <span className="about__brand-text">Football stats</span>
         </div>
       </div>

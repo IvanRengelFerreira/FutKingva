@@ -1,5 +1,6 @@
 import { HashRouter, Routes, Route } from 'react-router';
 import Layout from './components/Layout/Layout.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import { SessionProvider } from './context/SessionContext.jsx';
 import { NotificationsProvider } from './context/NotificationsContext.jsx';
 import { UserDataProvider } from './context/UserDataContext.jsx';
@@ -47,46 +48,48 @@ function privatePage(view, roles) {
 
 export default function App() {
   return (
-    <SessionProvider>
-      <NotificationsProvider>
-        <UserDataProvider>
-          <HashRouter>
-            <Routes>
-              {/* 14 · Página propia, sin navbar ni pie */}
-              <Route path="acceso" element={<Access />} />
+    <ThemeProvider>
+      <SessionProvider>
+        <NotificationsProvider>
+          <UserDataProvider>
+            <HashRouter>
+              <Routes>
+                {/* 14 · Página propia, sin navbar ni pie */}
+                <Route path="acceso" element={<Access />} />
 
-              <Route element={<Layout />}>
-                {/* Públicas */}
-                <Route index element={<Home />} /> {/* 01 */}
-                <Route path="equipos" element={<Teams />} /> {/* 02 */}
-                <Route path="equipos/:teamId" element={<TeamProfile />} /> {/* 03 */}
-                <Route path="jugadores/:playerId" element={<PlayerProfile />} /> {/* 04 */}
-                <Route path="clasificaciones" element={<Standings />} /> {/* 05 */}
-                <Route path="arbitros" element={<Referees />} /> {/* 06 */}
-                <Route path="arbitros/:refereeId" element={<RefereeProfile />} /> {/* 07 */}
-                <Route path="analisis" element={<Analysis />} /> {/* 08 */}
-                <Route path="analisis/:articleId" element={<Article />} /> {/* 09 */}
-                <Route path="buscar" element={<SearchResults />} /> {/* 13 (texto buscado en ?q=) */}
-                <Route path="sobre-nosotros" element={<About />} /> {/* 15 */}
-                <Route path="contacto" element={<Contact />} /> {/* 16 */}
-                {/* Usuario registrado (cualquier rol) */}
-                <Route path="comparador" element={privatePage(<Comparator />)} /> {/* 10 */}
-                <Route path="equipo-ideal" element={privatePage(<IdealTeam />)} /> {/* 11 */}
-                <Route path="perfil" element={privatePage(<Profile />)} /> {/* 12 */}
-                {/* Editor */}
-                <Route path="editor" element={privatePage(<EditorDashboard />, EDITORS)} /> {/* 17 */}
-                <Route path="editor/articulo" element={privatePage(<ArticleEditor />, EDITORS)} /> {/* 18 nuevo */}
-                {/* 18 editar */}
-                <Route path="editor/articulo/:articleId" element={privatePage(<ArticleEditor />, EDITORS)} />
-                <Route path="editor/datos" element={privatePage(<PlayerDataEditor />, EDITORS)} /> {/* 19 */}
-                {/* Administrador */}
-                <Route path="admin" element={privatePage(<AdminDashboard />, ADMINS)} /> {/* 20 */}
-                <Route path="*" element={<NotFound />} />
-              </Route>
-            </Routes>
-          </HashRouter>
-        </UserDataProvider>
-      </NotificationsProvider>
-    </SessionProvider>
+                <Route element={<Layout />}>
+                  {/* Públicas */}
+                  <Route index element={<Home />} /> {/* 01 */}
+                  <Route path="equipos" element={<Teams />} /> {/* 02 */}
+                  <Route path="equipos/:teamId" element={<TeamProfile />} /> {/* 03 */}
+                  <Route path="jugadores/:playerId" element={<PlayerProfile />} /> {/* 04 */}
+                  <Route path="clasificaciones" element={<Standings />} /> {/* 05 */}
+                  <Route path="arbitros" element={<Referees />} /> {/* 06 */}
+                  <Route path="arbitros/:refereeId" element={<RefereeProfile />} /> {/* 07 */}
+                  <Route path="analisis" element={<Analysis />} /> {/* 08 */}
+                  <Route path="analisis/:articleId" element={<Article />} /> {/* 09 */}
+                  <Route path="buscar" element={<SearchResults />} /> {/* 13 (texto buscado en ?q=) */}
+                  <Route path="sobre-nosotros" element={<About />} /> {/* 15 */}
+                  <Route path="contacto" element={<Contact />} /> {/* 16 */}
+                  {/* Usuario registrado (cualquier rol) */}
+                  <Route path="comparador" element={privatePage(<Comparator />)} /> {/* 10 */}
+                  <Route path="equipo-ideal" element={privatePage(<IdealTeam />)} /> {/* 11 */}
+                  <Route path="perfil" element={privatePage(<Profile />)} /> {/* 12 */}
+                  {/* Editor */}
+                  <Route path="editor" element={privatePage(<EditorDashboard />, EDITORS)} /> {/* 17 */}
+                  <Route path="editor/articulo" element={privatePage(<ArticleEditor />, EDITORS)} /> {/* 18 nuevo */}
+                  {/* 18 editar */}
+                  <Route path="editor/articulo/:articleId" element={privatePage(<ArticleEditor />, EDITORS)} />
+                  <Route path="editor/datos" element={privatePage(<PlayerDataEditor />, EDITORS)} /> {/* 19 */}
+                  {/* Administrador */}
+                  <Route path="admin" element={privatePage(<AdminDashboard />, ADMINS)} /> {/* 20 */}
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Routes>
+            </HashRouter>
+          </UserDataProvider>
+        </NotificationsProvider>
+      </SessionProvider>
+    </ThemeProvider>
   );
 }

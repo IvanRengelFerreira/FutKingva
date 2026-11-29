@@ -2,11 +2,12 @@ import { Link } from 'react-router';
 import Rating from '../../components/Rating/Rating.jsx';
 import { DEFAULT_FORMATION, FORMATIONS, slotsOf } from '../../../shared/formations.js';
 import { summarize, toAssigned } from '../IdealTeam/team.js';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import editIcon from '../../assets/icon-edit-gold.svg';
-import pitchLines from '../../assets/pitch-lines.svg';
 
 // Miniatura del equipo ideal: campo con un punto oro por jugador (discontinuo si el puesto está vacío)
 export default function IdealTeamCard({ team }) {
+  const { assets } = useTheme();
   const assigned = toAssigned(team.players);
   const slots = slotsOf(team.formation);
   const totals = summarize(assigned);
@@ -15,7 +16,7 @@ export default function IdealTeamCard({ team }) {
 
   return (
     <div className="profile-ideal">
-      <div className="profile-ideal__pitch" style={{ backgroundImage: `url("${pitchLines}")` }}>
+      <div className="profile-ideal__pitch" style={{ backgroundImage: `url("${assets.pitchLines}")` }}>
         {slots.map((slot) => {
           const [x, y] = spots[slot] ?? [50, 50];
           const player = assigned[slot] ?? null;
