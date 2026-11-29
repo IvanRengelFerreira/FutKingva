@@ -1,13 +1,14 @@
-// Crea (o deja como nuevos) los 10 artículos de ejemplo de Análisis: `node seed/articles.js` en src/server.
+// Crea los 10 artículos de ejemplo de Análisis: `node seed/articles.js` en src/server.
 // Son los de mockData.js (ARTICLES) con los textos de Figma (08 · Análisis, 09 · Artículo y 18 · Editor de artículo).
 // En Figma solo tienen cuerpo el de Pedri y el Clásico; el de los demás publicados está escrito aparte con los
 // datos de mockData.js (para publicar hace falta texto). Los dos borradores se quedan vacíos.
 // Responsable: Carlota. Lo usan 08 · Análisis, 09 · Artículo, 17 · Panel de editor y 18 · Editor de artículo.
 //
 // Antes hay que crear las cuentas de demostración (`npm run seed:demo`): el autor de todos es el editor de prueba.
-// Se puede repetir sin duplicar: cada artículo se busca por su título y, si ya existe, se le vuelven a poner
-// los datos de aquí (se pierden los cambios hechos desde el Editor de artículo). Las visitas solo se crean
-// la primera vez, para no pisar las de verdad.
+// Se puede repetir sin duplicar ni pisar nada: si ya hay artículos en la BD, no hace nada (Docker lo lanza en
+// cada arranque y así no se pierden los cambios hechos desde el Editor de artículo).
+// Con `--reset` (`npm run seed:articles -- --reset`) cada artículo se busca por su título y, si ya existe, se le
+// vuelven a poner los datos de aquí. Las visitas solo se crean la primera vez, para no pisar las de verdad.
 //
 // Formato del cuerpo (articles.body): lista de bloques, sin HTML
 //   { type: 'paragraph', spans: [{ text, bold?, italic?, href? }] }
@@ -305,6 +306,18 @@ try {
   if (!editor) throw new Error(`No existe ${EDITOR_EMAIL}: ejecuta antes \`npm run seed:demo\`.`);
   if (!editor.title) await prisma.users.update({ where: { id: editor.id }, data: { title: EDITOR_TITLE } });
 
+  const reset = process.argv.includes('--reset');
+  const existingCount = await prisma.articles.count();
+  if (existingCount > 0 && !reset) {
+    console.log(`Ya hay ${existingCount} artículos: no se toca nada (para volver a los de ejemplo, --reset).`);
+  } else {
+    await seedArticles(editor);
+  }
+} finally {
+  await prisma.$disconnect();
+}
+
+async function seedArticles(editor) {
   const ids = await loadIds();
   const missing = new Set();
 
@@ -330,8 +343,6 @@ try {
     );
   }
   if (missing.size) console.warn(`No están en la BD (se han dejado fuera): ${[...missing].join(', ')}`);
-} finally {
-  await prisma.$disconnect();
 }
 
 // Estado y fecha: publicado (fecha del mockup), programado (publicado con fecha futura) o borrador (sin fecha)

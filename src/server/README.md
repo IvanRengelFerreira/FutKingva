@@ -110,7 +110,11 @@ npm run seed:articles
 
 Crea `usuario@futkingva.es`, `editor@futkingva.es` y `admin@futkingva.es` (contraseña `futkingva2026`), que son
 las que usan los botones «Acceso rápido de prueba» de la página de Acceso, y los 10 artículos de ejemplo.
-Se puede repetir sin problema: lo que ya existe lo deja como nuevo.
+Se puede repetir sin problema:
+
+- `seed:demo` vuelve a poner a las tres cuentas su contraseña de demo y su rol, y las desbloquea.
+- `seed:articles` no hace nada si ya hay artículos (no pisa lo editado). Para volver a los de ejemplo:
+  `npm run seed:articles -- --reset`.
 
 ### 8. Arrancar el servidor
 

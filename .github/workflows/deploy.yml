@@ -8,6 +8,9 @@
 # GitHub no guarda credenciales de AWS (en el Learner Lab caducan cada pocas horas): solo la IP elástica
 # y una clave SSH. Si el laboratorio está parado, el despliegue falla; se repite con «Run workflow».
 #
+# La instancia necesita ~/FutKingva/.env con al menos SESSION_SECRET (y FOOTBALL_ORG_API para tener los datos al
+# día). Este workflow no lo crea: sin él, docker compose se para al principio avisando de la variable que falta.
+#
 # Secretos (Settings → Secrets and variables → Actions):
 #   EC2_HOST     IP elástica de la instancia
 #   EC2_USER     usuario SSH (ec2-user en Amazon Linux)
