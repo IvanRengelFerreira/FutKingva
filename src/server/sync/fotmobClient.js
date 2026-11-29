@@ -185,6 +185,12 @@ function parseBirthYear(rawDate) {
   return Number.isInteger(year) && year > 1950 ? year : null;
 }
 
+function parseShirtNumber(raw) {
+  if (raw == null || raw === '') return null;
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 1 && num <= 99 ? num : null;
+}
+
 /** Descarga la plantilla actual de un club en FotMob (incluye suplentes y canteranos sin minutos). */
 export async function fetchFotmobTeamSquad(fmTeamId) {
   const payload = await fetchJson(`${TEAM_DATA_URL}${fmTeamId}`);
@@ -199,7 +205,13 @@ export async function fetchFotmobTeamSquad(fmTeamId) {
       const fmPlayerId = Number(member?.id);
       const name = String(member?.name ?? '').trim();
       if (!Number.isInteger(fmPlayerId) || fmPlayerId <= 0 || !name) continue;
-      members.push({ fmPlayerId, fmTeamId, name, bornYear: parseBirthYear(member.dateOfBirth) });
+      members.push({
+        fmPlayerId,
+        fmTeamId,
+        name,
+        bornYear: parseBirthYear(member.dateOfBirth),
+        shirtNumber: parseShirtNumber(member.shirtNumber),
+      });
     }
   }
   return members;
@@ -387,6 +399,7 @@ function buildAppearanceRecord(member, fmTeamId, isStarter, metrics, tallies) {
     fmPlayerId,
     fmTeamId,
     name,
+    shirtNumber: parseShirtNumber(member?.shirtNumber),
     isStarter,
     minutes,
     goals,
@@ -396,6 +409,27 @@ function buildAppearanceRecord(member, fmTeamId, isStarter, metrics, tallies) {
     rating,
     passAccuracy: extractPassAccuracy(metrics),
   };
+}
+
+/** Extrae los dorsales (1–99) de todos los convocados (titulares y banquillo) en el acta de un partido. */
+export async function fetchFotmobMatchShirtNumbers(fmMatchId) {
+  const payload = await fetchJson(`${MATCH_DETAILS_URL}${fmMatchId}`);
+  const lineup = payload?.content?.lineup;
+  const entries = [];
+
+  for (const teamBlock of [lineup?.homeTeam, lineup?.awayTeam]) {
+    const fmTeamId = Number(teamBlock?.id);
+    if (!Number.isInteger(fmTeamId) || fmTeamId <= 0) continue;
+
+    for (const member of [...(teamBlock.starters ?? []), ...(teamBlock.subs ?? [])]) {
+      const fmPlayerId = Number(member?.id);
+      const name = String(member?.name ?? '').trim();
+      const shirtNumber = parseShirtNumber(member?.shirtNumber);
+      if (!Number.isInteger(fmPlayerId) || fmPlayerId <= 0 || !name || shirtNumber == null) continue;
+      entries.push({ fmPlayerId, fmTeamId, name, shirtNumber });
+    }
+  }
+  return entries;
 }
 
 /** Descarga las apariciones, valoraciones y % de pase de todos los jugadores que participaron en un partido. */
