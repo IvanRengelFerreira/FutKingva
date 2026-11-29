@@ -103,6 +103,11 @@ node sync/importAppearances.js --all-seasons
 # 9. Probar e importar los datos y estadísticas de árbitros (metadatos CTA/FIFA + temporada actual):
 npm run import:referees:dry
 npm run import:referees
+
+# 10. Probar e importar los dorsales de futbolistas (plantillas actuales + actas de partido):
+npm run import:shirts:dry
+npm run import:shirts
+node sync/importShirtNumbers.js --all-seasons
 ```
 
 ---
@@ -162,6 +167,7 @@ npm run import:referees
   - `src/server/sync/playerMatcher.js` — cruce de clubes y jugadores contra `teams` y `players`.
   - `src/server/sync/importPlayerStats.js` — fusión, respeto a `field_sources`, guardado transaccional, registro en `sync_runs` y CLI.
   - `src/server/sync/importAppearances.js` — importación incremental de apariciones, valoraciones y % de pase por partido.
+  - `src/server/sync/importShirtNumbers.js` — importación de dorsales (`players.shirt_number`, 1–99) desde plantillas vigentes y actas de partido.
   - `src/server/sync/refereeMetadata.js` e `importReferees.js` — metadatos CTA/FIFA, enlace arbitral en `matches`, eventos y `referee_season_stats`.
   - `src/server/sync/importPlayerPhotos.js` — enlace de `fm_id` pendientes (solo con nombre coincidente), verificación de retratos en CDN y guardado transaccional de `photo_url` + `photo_source` (y del `fm_id` nuevo solo si hay retrato).
 - **Exposición en la API y formato en el cliente:**

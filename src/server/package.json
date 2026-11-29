@@ -22,6 +22,8 @@
     "import:appearances:dry": "node sync/importAppearances.js --dry-run",
     "import:referees": "node sync/importReferees.js",
     "import:referees:dry": "node sync/importReferees.js --dry-run",
+    "import:shirts": "node sync/importShirtNumbers.js",
+    "import:shirts:dry": "node sync/importShirtNumbers.js --dry-run",
     "import:photos": "node sync/importPlayerPhotos.js",
     "import:photos:dry": "node sync/importPlayerPhotos.js --dry-run",
     "lint": "eslint .",

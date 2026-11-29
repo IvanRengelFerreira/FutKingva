@@ -10,7 +10,7 @@ import SectionHeader from './SectionHeader.jsx';
 import MatchList from './MatchList.jsx';
 import Featured from './Featured.jsx';
 import { toResultRow, toUpcomingRow } from './matchRows.js';
-import { COMPETITION_FILTERS, matchesFilter } from './filters.js';
+import { COMPETITION_FILTERS, STANDINGS_COMPETITION, matchesFilter } from './filters.js';
 import { useLiveHome } from './useLiveHome.js';
 import './Home.css';
 
@@ -45,10 +45,18 @@ function HomeContent({ data }) {
   const live = visible(data.liveMatches);
   const results = visible(data.latestResults).slice(0, RESULTS_SHOWN).map(toResultRow);
   const upcoming = visible(data.upcomingMatches).slice(0, UPCOMING_SHOWN).map(toUpcomingRow);
+  const showsSeason = !filtered || activeFilter.competition === STANDINGS_COMPETITION;
+  // La clasificación y la jornada son de LaLiga: con otra competición elegida no se muestran
+  const standings = showsSeason ? data.standings : [];
 
   return (
     <section className="page home">
-      <HomeHeader round={data.round} filters={filters} filterId={filterId} onSelectFilter={setFilterId} />
+      <HomeHeader
+        round={showsSeason ? data.round : null}
+        filters={filters}
+        filterId={filterId}
+        onSelectFilter={setFilterId}
+      />
 
       <LiveMatchesSection matches={live} filtered={filtered} />
 
@@ -69,7 +77,7 @@ function HomeContent({ data }) {
             />
           </section>
 
-          <StandingsSection standings={data.standings} />
+          <StandingsSection standings={standings} filtered={filtered} />
 
           <section aria-labelledby="home-upcoming-title">
             <SectionHeader
@@ -164,7 +172,7 @@ function LiveMatchesSection({ matches, filtered }) {
   );
 }
 
-function StandingsSection({ standings }) {
+function StandingsSection({ standings, filtered }) {
   return (
     <section aria-labelledby="home-standings-title">
       <SectionHeader
@@ -184,10 +192,14 @@ function StandingsSection({ standings }) {
           standings={standings}
           variant="compact"
           limit={STANDINGS_SHOWN}
-          caption="Clasificación rápida de LaLiga: los cinco primeros"
+          caption={`Clasificación rápida de ${STANDINGS_COMPETITION}: los cinco primeros`}
         />
       ) : (
-        <p className="home__empty">Todavía no hay clasificación disponible.</p>
+        <p className="home__empty">
+          {filtered
+            ? 'No hay clasificación disponible en esta competición.'
+            : 'Todavía no hay clasificación disponible.'}
+        </p>
       )}
     </section>
   );
