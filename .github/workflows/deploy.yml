@@ -1,0 +1,134 @@
+# Despliegue de FutKingva en la instancia EC2 (AWS Academy Learner Lab).
+#
+# 1. Pasa la CI (ci.yml): si falla lint, Prettier o el build, no se despliega.
+# 2. Compila la imagen de la aplicación y la sube a GitHub Container Registry (ghcr.io).
+# 3. Entra por SSH en la instancia, pone el clon del repositorio en este commit y arranca la pila con
+#    docker-compose.yml + docker-compose.prod.yml (migraciones, datos y cuentas de demo se aplican solos).
+#
+# GitHub no guarda credenciales de AWS (en el Learner Lab caducan cada pocas horas): solo la IP elástica
+# y una clave SSH. Si el laboratorio está parado, el despliegue falla; se repite con «Run workflow».
+#
+# Secretos (Settings → Secrets and variables → Actions):
+#   EC2_HOST     IP elástica de la instancia
+#   EC2_USER     usuario SSH (ec2-user en Amazon Linux)
+#   EC2_SSH_KEY  clave privada del par de claves de la instancia (el .pem entero)
+name: Despliegue en EC2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Botón «Run workflow» en la pestaña Actions (permite elegir la rama)
+
+permissions: {} # Cada job pide solo lo que necesita
+
+# Nunca dos despliegues a la vez; si llega otro, espera a que acabe el que está en marcha
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  # ghcr.io exige el nombre en minúsculas
+  IMAGE: ghcr.io/ivanrengelferreira/futkingva
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  image:
+    name: Imagen en ghcr.io
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # Subir la imagen
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Etiquetas: el commit (la que se despliega) y, solo desde main, latest
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}:latest', env.IMAGE) || '' }}
+          # Enlaza el paquete de ghcr.io con el repositorio (hereda sus permisos)
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Arranque en la instancia
+    needs: image
+    runs-on: ubuntu-latest
+    environment: produccion
+    permissions:
+      packages: read # La instancia descarga la imagen con el token de este job
+    steps:
+      - name: Preparar la clave SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          # Sin \r por si el secreto se pegó desde Windows
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          # Huella de la instancia: se acepta la que presente ahora (la IP elástica es siempre la misma)
+          if ! ssh-keyscan -T 10 -H "$EC2_HOST" > ~/.ssh/known_hosts 2>/dev/null || [ ! -s ~/.ssh/known_hosts ]; then
+            echo "::error::La instancia no responde por SSH. ¿Está arrancado el Learner Lab?"
+            exit 1
+          fi
+
+      - name: Desplegar
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          APP_TAG: ${{ github.sha }}
+        # Las variables van por la entrada estándar del SSH, delante del script: así el token no aparece
+        # en la línea de comandos de la instancia (ps). Solo vale mientras dura este job y además se borra
+        # de la instancia al terminar (docker logout).
+        run: |
+          {
+            printf 'APP_TAG=%q GHCR_USER=%q GHCR_TOKEN=%q\n' "$APP_TAG" "$GHCR_USER" "$GHCR_TOKEN"
+            cat <<'SCRIPT'
+          set -euo pipefail
+          cd ~/FutKingva
+
+          # El clon solo aporta docker-compose*.yml y los datos de fútbol (src/server/db); el código va en la imagen
+          git fetch --quiet origin "$APP_TAG"
+          git checkout --quiet --force --detach FETCH_HEAD
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+
+          export APP_TAG
+          compose="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+          $compose pull --quiet < /dev/null
+          $compose up -d --remove-orphans < /dev/null
+
+          # Espera a que la API responda (hasta 2 minutos)
+          for i in $(seq 1 24); do
+            if curl -fsS http://localhost/api/health >/dev/null; then
+              echo "FutKingva desplegado: commit $APP_TAG"
+              # Borra las imágenes que no usa ningún contenedor (despliegues anteriores): el disco es pequeño
+              docker image prune -af >/dev/null
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "La API no responde tras el despliegue" >&2
+          $compose logs --tail 50 app >&2
+          exit 1
+          SCRIPT
+          } | ssh -o BatchMode=yes -i ~/.ssh/ec2.pem "$EC2_USER@$EC2_HOST" bash -s

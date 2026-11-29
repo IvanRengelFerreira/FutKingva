@@ -1,0 +1,27 @@
+# Cambios de docker-compose.yml para el servidor de AWS (EC2). Se usa siempre junto al principal:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Lo lanza el despliegue (.github/workflows/deploy.yml); a mano solo hace falta para revisar la instancia.
+# - La aplicación no se compila en la instancia: usa la imagen que sube el despliegue a ghcr.io
+#   (APP_TAG = commit desplegado; sin APP_TAG, la última).
+# - PostgreSQL no publica su puerto: solo lo ven los demás contenedores.
+# - La web queda en el puerto 80 (http://<IP elástica>).
+# Requiere Docker Compose ≥ 2.24 (etiquetas !reset y !override).
+
+services:
+  db:
+    ports: !reset []
+
+  migrate:
+    build: !reset null
+    image: ghcr.io/ivanrengelferreira/futkingva:${APP_TAG:-latest}
+
+  seed:
+    image: ghcr.io/ivanrengelferreira/futkingva:${APP_TAG:-latest}
+
+  app:
+    build: !reset null
+    image: ghcr.io/ivanrengelferreira/futkingva:${APP_TAG:-latest}
+    ports: !override
+      - "80:3000"
