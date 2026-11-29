@@ -10,6 +10,7 @@ import PlayerProfile from './views/PlayerProfile/PlayerProfile.jsx';
 import Comparator from './views/Comparator/Comparator.jsx';
 import IdealTeam from './views/IdealTeam/IdealTeam.jsx';
 import Access from './views/Access/Access.jsx';
+import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary.jsx';
 import AdminDashboard from './views/AdminDashboard/AdminDashboard.jsx';
 import Teams from './views/Teams/Teams.jsx';
 import TeamProfile from './views/TeamProfile/TeamProfile.jsx';
@@ -55,7 +56,14 @@ export default function App() {
             <HashRouter>
               <Routes>
                 {/* 14 · Página propia, sin navbar ni pie */}
-                <Route path="acceso" element={<Access />} />
+                <Route
+                  path="acceso"
+                  element={
+                    <ErrorBoundary>
+                      <Access />
+                    </ErrorBoundary>
+                  }
+                />
 
                 <Route element={<Layout />}>
                   {/* Públicas */}

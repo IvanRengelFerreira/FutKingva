@@ -50,9 +50,12 @@ export function onConnectionChange(handler) {
   const down = () => handler(false);
   current.on('connect', up);
   current.on('disconnect', down);
+  // Si no llega a conectar nunca (servidor apagado al abrir la web) no hay «disconnect», pero sí este
+  current.on('connect_error', down);
   return () => {
     current.off('connect', up);
     current.off('disconnect', down);
+    current.off('connect_error', down);
   };
 }
 
