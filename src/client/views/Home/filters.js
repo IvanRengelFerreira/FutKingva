@@ -9,6 +9,9 @@ export const COMPETITION_FILTERS = [
   { id: 'ligue-1', label: 'Ligue 1', competition: 'Ligue 1' },
 ];
 
+// Competición de la «Clasificación rápida» de /api/home (la temporada actual de la BD)
+export const STANDINGS_COMPETITION = 'LaLiga';
+
 export function matchesFilter(match, filter) {
   if (!filter?.competition) return true;
   return match.competition === filter.competition;
