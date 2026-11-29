@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import './Access.css';
 import { useSession } from '../../context/SessionContext.jsx';
 import { useFormSubmit } from '../../services/useFormSubmit.js';
@@ -10,6 +10,7 @@ import LoginForm from './LoginForm.jsx';
 import RegisterForm from './RegisterForm.jsx';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../../shared/demoAccounts.js';
 import { useTheme } from '../../context/ThemeContext.jsx';
+import { pageTitle } from '../../components/Layout/pageTitles.js';
 
 // 14 · Acceso (RF1): una sola página con dos pestañas, «Iniciar sesión» y «Registrarse».
 // Diseño: Figma › Mockups › 14 · Acceso
@@ -19,6 +20,7 @@ import { useTheme } from '../../context/ThemeContext.jsx';
 // Al entrar o registrarse, el servidor abre la sesión (cookie; sin «Recordarme», dura hasta cerrar el
 // navegador) y se vuelve a la página privada de la que venía (RequireRole) o a Inicio.
 // Los formularios validan antes de enviar con las mismas reglas que el servidor (src/shared/validation/auth.js).
+// Si ya hay sesión, no se enseña el formulario: se vuelve a donde se venía (o a Inicio).
 
 const TABS = [
   { id: 'login', label: 'Iniciar sesión' },
@@ -35,13 +37,18 @@ const HEADINGS = {
 const MISSING_DEMO_ACCOUNTS = 'Faltan las cuentas de prueba: ejecuta «npm run seed:demo» en src/server.';
 
 export default function Access() {
-  const { login, register } = useSession();
+  const { user, login, register } = useSession();
   const { assets } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [tab, setTab] = useState(location.search.includes('registro') ? 'register' : 'login');
   const quick = useFormSubmit();
   const heading = HEADINGS[tab];
+
+  // Va fuera de Layout: el título de la pestaña se pone aquí
+  useEffect(() => {
+    document.title = pageTitle('/acceso');
+  }, []);
 
   function goBack() {
     navigate(location.state?.from ?? '/', { replace: true });
@@ -70,8 +77,10 @@ export default function Access() {
     });
   }
 
+  if (user) return <Navigate to={location.state?.from ?? '/'} replace />;
+
   return (
-    <div className="access">
+    <main className="access">
       <Link className="access__back" to="/">
         ← Volver a Inicio
       </Link>
@@ -99,7 +108,7 @@ export default function Access() {
 
         {tab === 'login' && <QuickAccess onAccess={quickAccess} sending={quick.sending} message={quick.message} />}
       </section>
-    </div>
+    </main>
   );
 }
 

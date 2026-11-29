@@ -19,7 +19,7 @@ export default function RequireRole({ roles, children }) {
   }
 
   if (!user) {
-    return <Navigate to="/acceso" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/acceso" replace state={{ from: location.pathname + location.search }} />;
   }
 
   if (roles && !roles.includes(user.role)) {
@@ -40,7 +40,7 @@ export default function RequireRole({ roles, children }) {
             </>
           )}
           {' · '}
-          <Link to="/acceso" state={{ from: location.pathname }}>
+          <Link to="/acceso" state={{ from: location.pathname + location.search }}>
             Entrar con otra cuenta
           </Link>
         </p>
