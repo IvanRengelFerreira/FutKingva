@@ -9,7 +9,8 @@ import { matchDateParts } from './teamData.js';
 //   RecentResults   → tabla de «Últimos resultados»: rival (C casa / F fuera), V/E/D + marcador y fecha
 // Diseño: Figma › Mockups › 03 · Ficha de equipo › Próximos partidos y Últimos resultados
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=44-251
-export function UpcomingMatches({ matches }) {
+// query: «?season=2024» en una temporada pasada, para que la ficha del rival se abra en ella
+export function UpcomingMatches({ matches, query = '' }) {
   if (matches.length === 0) {
     return <p className="team-profile__empty">No hay partidos programados.</p>;
   }
@@ -34,7 +35,7 @@ export function UpcomingMatches({ matches }) {
             </span>
             <Link
               className="team-upcoming__opponent"
-              to={`/equipos/${match.opponent.id}`}
+              to={`/equipos/${match.opponent.id}${query}`}
               aria-label={`Ficha de ${match.opponent.name}`}
             >
               <Crest team={match.opponent} size={36} />
@@ -46,7 +47,7 @@ export function UpcomingMatches({ matches }) {
   );
 }
 
-export function RecentResults({ results }) {
+export function RecentResults({ results, query = '' }) {
   if (results.length === 0) {
     return <p className="team-profile__empty">Todavía no ha jugado ningún partido esta temporada.</p>;
   }
@@ -72,7 +73,7 @@ export function RecentResults({ results }) {
             return (
               <tr key={match.id}>
                 <th scope="row">
-                  <Link className="team-results__rival" to={`/equipos/${opponent.id}`}>
+                  <Link className="team-results__rival" to={`/equipos/${opponent.id}${query}`}>
                     <Crest team={opponent} size={26} />
                     <span>
                       {opponent.shortName}{' '}

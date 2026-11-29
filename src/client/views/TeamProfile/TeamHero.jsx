@@ -6,18 +6,22 @@ import { useTheme } from '../../context/ThemeContext.jsx';
 import { useSession } from '../../context/SessionContext.jsx';
 import { useUserData } from '../../context/UserDataContext.jsx';
 import starIcon from '../../assets/icon-star.svg';
+import { seasonQuery } from '../../utils/season.js';
 
 // Cabecera de la ficha de equipo: escudo grande, liga y puesto, nombre, estadio · entrenador · fundación,
 // forma y los botones «Seguir equipo» y «Ver clasificación».
 export default function TeamHero({ team, row, season }) {
   const { theme } = useTheme();
   const { user } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { favoriteTeams, toggleFavoriteTeam } = useUserData();
   const following = Boolean(user) && favoriteTeams.includes(team.id);
 
   const competition = season && !season.isCurrent ? `${team.competition} ${season.label}` : team.competition;
-  const eyebrow = row ? `${competition} · ${row.position}.º` : competition;
+  // Sin fila en la clasificación, el equipo no jugó LaLiga esa temporada (p. ej. estaba en Segunda): se dice
+  const eyebrow = row
+    ? `${competition} · ${row.position}.º`
+    : `No juega ${team.competition}${season ? ` en ${season.label}` : ''}`;
   const coachSurname = team.coach?.split(' ').at(-1);
   const meta = [
     team.venue,
@@ -28,7 +32,7 @@ export default function TeamHero({ team, row, season }) {
 
   const followProps = user
     ? { onClick: () => toggleFavoriteTeam(team.id), 'aria-pressed': following }
-    : { to: '/acceso', state: { from: pathname } };
+    : { to: '/acceso', state: { from: pathname + search } };
 
   const isBroadcast = theme === 'broadcast';
   const heroStyle =
@@ -69,7 +73,7 @@ export default function TeamHero({ team, row, season }) {
           <span className="team-profile__desktop">{following ? 'Siguiendo' : 'Seguir equipo'}</span>
           <span className="team-profile__mobile">{following ? 'Siguiendo' : 'Seguir'}</span>
         </Button>
-        <Button to="/clasificaciones" className="team-hero__button">
+        <Button to={`/clasificaciones${seasonQuery(season)}`} className="team-hero__button">
           <span className="team-profile__desktop">Ver clasificación</span>
           <span className="team-profile__mobile">Clasificación</span>
         </Button>

@@ -10,7 +10,8 @@ import Rating from '../../components/Rating/Rating.jsx';
 // Diseño: Figma › Mockups › 03 · Ficha de equipo › Tabla (escritorio) y lista de Plantilla (móvil)
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=44-256
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=44-550
-export function TeamSquadTable({ players, className = '' }) {
+// query: «?season=2024» en una temporada pasada, para que las fichas se abran en ella
+export function TeamSquadTable({ players, className = '', query = '' }) {
   const topGoals = Math.max(0, ...players.map((player) => player.goals ?? 0));
 
   return (
@@ -47,7 +48,7 @@ export function TeamSquadTable({ players, className = '' }) {
             <tr key={player.id}>
               <td className="team-squad__number">{player.number ?? '—'}</td>
               <th scope="row" className="team-squad__player">
-                <Link className="team-squad__player-link" to={`/jugadores/${player.id}`}>
+                <Link className="team-squad__player-link" to={`/jugadores/${player.id}${query}`}>
                   <Avatar name={player.name} src={player.photoUrl} size={32} />
                   <span>{player.name}</span>
                 </Link>
@@ -71,12 +72,12 @@ export function TeamSquadTable({ players, className = '' }) {
   );
 }
 
-export function TeamSquadList({ players, className = '' }) {
+export function TeamSquadList({ players, className = '', query = '' }) {
   return (
     <ul className={`team-squad-list ${className}`.trim()}>
       {players.map((player) => (
         <li key={player.id}>
-          <Link className="team-squad-list__item" to={`/jugadores/${player.id}`}>
+          <Link className="team-squad-list__item" to={`/jugadores/${player.id}${query}`}>
             <Avatar name={player.name} src={player.photoUrl} size={44} />
             <span className="team-squad-list__text">
               <span className="team-squad-list__name">{player.name}</span>

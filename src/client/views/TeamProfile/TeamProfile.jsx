@@ -13,6 +13,8 @@ import { TeamSquadTable, TeamSquadList } from './TeamSquad.jsx';
 import { UpcomingMatches, RecentResults } from './TeamMatches.jsx';
 import { getTopScorers } from './teamData.js';
 import './TeamProfile.css';
+import SeasonNotFound from '../../components/SeasonNotFound/SeasonNotFound.jsx';
+import { isSeasonError, seasonQuery } from '../../utils/season.js';
 
 // 03 · Ficha de equipo: cabecera del equipo, indicadores, plantilla, próximos partidos y últimos resultados.
 // El equipo sale de la dirección (/equipos/16) y sus datos, de la API (GET /api/teams/16), de la temporada actual
@@ -47,6 +49,8 @@ function TeamPage({ teamId }) {
   );
 
   if (loading) return <LoadingState label="Cargando equipo…" />;
+  // ?season=abc o un año sin datos: el equipo existe, lo que falla es la temporada
+  if (isSeasonError(error)) return <SeasonNotFound to={`/equipos/${teamId}`} />;
   // 400 (dirección sin número) o 404 (no existe): la página de «no encontrado», no el aviso de error
   if ([400, 404].includes(error?.status)) return <TeamNotFound />;
   if (error) return <ErrorState error={error} title="No se ha podido cargar el equipo" onRetry={reload} />;
@@ -56,6 +60,8 @@ function TeamPage({ teamId }) {
 function TeamContent({ data }) {
   const [tab, setTab] = useState('summary');
   const { team, standing: row, table, squad, upcoming, results } = data;
+  // En una temporada pasada, los enlaces (jugadores, rivales, clasificación) siguen en esa temporada
+  const query = seasonQuery(data.season);
 
   return (
     <section className="page team-profile">
@@ -64,7 +70,7 @@ function TeamContent({ data }) {
           { label: 'Equipos y jugadores', shortLabel: 'Equipos', to: '/equipos' },
           {
             label: team.competition,
-            to: team.competition === 'LaLiga' ? '/clasificaciones' : undefined,
+            to: team.competition === 'LaLiga' ? `/clasificaciones${query}` : undefined,
             hideOnMobile: true,
           },
           { label: team.name },
@@ -86,8 +92,9 @@ function TeamContent({ data }) {
             >
               {squad.length > 0 ? (
                 <>
-                  <TeamSquadTable players={squad} className="team-profile__desktop-block" />
+                  <TeamSquadTable players={squad} query={query} className="team-profile__desktop-block" />
                   <TeamSquadList
+                    query={query}
                     players={getTopScorers(squad, MOBILE_SQUAD_COUNT)}
                     className="team-profile__mobile-block"
                   />
@@ -99,10 +106,10 @@ function TeamContent({ data }) {
 
             <div className="team-profile__side">
               <TeamSection id="team-upcoming-title" title="Próximos partidos">
-                <UpcomingMatches matches={upcoming} />
+                <UpcomingMatches matches={upcoming} query={query} />
               </TeamSection>
               <TeamSection id="team-results-title" title="Últimos resultados" className="team-profile__desktop-block">
-                <RecentResults results={results} />
+                <RecentResults results={results} query={query} />
               </TeamSection>
             </div>
           </div>
@@ -113,8 +120,8 @@ function TeamContent({ data }) {
         <TeamSection id="team-squad-full-title" title="Plantilla">
           {squad.length > 0 ? (
             <>
-              <TeamSquadTable players={squad} className="team-profile__desktop-block" />
-              <TeamSquadList players={squad} className="team-profile__mobile-block" />
+              <TeamSquadTable players={squad} query={query} className="team-profile__desktop-block" />
+              <TeamSquadList players={squad} query={query} className="team-profile__mobile-block" />
             </>
           ) : (
             <EmptySquad />
@@ -125,10 +132,10 @@ function TeamContent({ data }) {
       {tab === 'matches' && (
         <div className="team-profile__columns team-profile__columns--even">
           <TeamSection id="team-upcoming-tab-title" title="Próximos partidos">
-            <UpcomingMatches matches={upcoming} />
+            <UpcomingMatches matches={upcoming} query={query} />
           </TeamSection>
           <TeamSection id="team-results-tab-title" title="Últimos resultados">
-            <RecentResults results={results} />
+            <RecentResults results={results} query={query} />
           </TeamSection>
         </div>
       )}
@@ -141,7 +148,7 @@ function TeamContent({ data }) {
               id="team-table-title"
               title="Clasificación"
               action={
-                <Link className="team-profile__more" to="/clasificaciones">
+                <Link className="team-profile__more" to={`/clasificaciones${query}`}>
                   Ver completa <span aria-hidden="true">→</span>
                 </Link>
               }

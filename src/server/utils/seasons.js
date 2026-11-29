@@ -65,7 +65,10 @@ export async function resolveSeason(seasonParam) {
   const season = withoutParam
     ? await findCurrentSeason(competition)
     : await findSeasonByYear(competition, parseSeasonYear(seasonParam));
-  if (!season) throw AppError.notFound('No tenemos datos de esa temporada');
+  // fields.season: así el front distingue «esa temporada no existe» de «ese equipo/jugador no existe»
+  if (!season) {
+    throw new AppError(404, 'NOT_FOUND', 'No tenemos datos de esa temporada', { season: 'No hay datos de ese año' });
+  }
 
   return { season, isCurrent: season.id === competition.current_season_id };
 }
