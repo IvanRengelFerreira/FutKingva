@@ -9,3 +9,10 @@ export const DEMO_ACCOUNTS = [
   { role: 'editor', label: 'Editor', name: 'Editor', email: 'editor@futkingva.es' },
   { role: 'admin', label: 'Admin', name: 'Admin', email: 'admin@futkingva.es' },
 ];
+
+const DEMO_EMAILS = new Set(DEMO_ACCOUNTS.map((account) => account.email.toLowerCase()));
+
+/** ¿Es una cuenta de demostración? No se pueden cambiar (ni desde Administración ni desde Mi perfil) */
+export function isDemoEmail(email) {
+  return typeof email === 'string' && DEMO_EMAILS.has(email.toLowerCase());
+}

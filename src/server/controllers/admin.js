@@ -9,6 +9,7 @@ import { toLikePattern, foldedLike } from '../utils/search.js';
 import { publicUser } from '../utils/users.js';
 import { disconnectUser } from '../realtime/socket.js';
 import { REPORT_STATUSES, USER_ROLES, USER_STATUSES } from '../../shared/validation/admin.js';
+import { isDemoEmail } from '../../shared/demoAccounts.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -121,16 +122,17 @@ function adminReport(report) {
   };
 }
 
-/** GET /api/admin/stats → contadores del panel */
+/** GET /api/admin/stats → contadores del panel (messages: mensajes de contacto sin borrar) */
 export async function stats(req, res) {
-  const [users, editors, blockedAccounts, pendingReports] = await Promise.all([
+  const [users, editors, blockedAccounts, pendingReports, messages] = await Promise.all([
     prisma.users.count(),
     prisma.users.count({ where: { role: 'EDITOR' } }),
     prisma.users.count({ where: { status: 'BLOCKED' } }),
     prisma.reports.count({ where: { status: 'PENDING' } }),
+    prisma.contact_messages.count(),
   ]);
 
-  res.json({ users, editors, blockedAccounts, pendingReports });
+  res.json({ users, editors, blockedAccounts, pendingReports, messages });
 }
 
 /** GET /api/admin/users → listado paginado y filtrable por búsqueda, rol y estado */
@@ -157,10 +159,14 @@ export async function listUsers(req, res) {
   });
 }
 
+// Las cuentas de demostración no se tocan: las usan los botones «Acceso rápido de prueba» de 14 · Acceso
+const DEMO_ACCOUNT = 'Las cuentas de demostración no se pueden modificar ni eliminar';
+
 async function ensureOtherUser(id, currentUserId, selfMessage) {
   if (id === currentUserId) throw AppError.conflict(selfMessage);
-  const existing = await prisma.users.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.users.findUnique({ where: { id }, select: { id: true, email: true } });
   if (!existing) throw AppError.notFound('No existe ese usuario');
+  if (isDemoEmail(existing.email)) throw AppError.conflict(DEMO_ACCOUNT);
 }
 
 /** PATCH /api/admin/users/:id  { role?, status? } → usuario actualizado */

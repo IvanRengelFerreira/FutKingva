@@ -198,6 +198,7 @@ function UsersList({
       {/* Escritorio: tabla */}
       <div className="admin-table admin-users__desktop">
         <table>
+          <caption className="visually-hidden">Usuarios registrados</caption>
           <thead>
             <tr>
               <th scope="col">Usuario</th>
@@ -383,7 +384,7 @@ export default function UsersPanel({ onStatsChange }) {
         {statusMessage}
       </p>
 
-      {loading ? (
+      {loading && !data ? (
         <LoadingState label="Cargando usuarios…" />
       ) : error ? (
         <ErrorState error={error} title="No se han podido cargar los usuarios" onRetry={reload} />
