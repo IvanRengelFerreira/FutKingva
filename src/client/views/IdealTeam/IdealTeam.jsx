@@ -62,7 +62,6 @@ function IdealTeamEditor({ idealTeam, onSave }) {
   const shown = (field) => (submitted ? errors[field] : null) ?? serverFields[field];
   const saveError = shown('players') ?? message;
 
-  const count = filledPlayers.length;
   const activePlayer = activeSlot ? assigned[activeSlot] : undefined;
   const activePosition = activeSlot ? slotPosition(activeSlot) : null;
 
@@ -104,7 +103,8 @@ function IdealTeamEditor({ idealTeam, onSave }) {
 
   const saveLabel = sending ? 'Guardando…' : saved ? 'Equipo guardado' : 'Guardar equipo';
   const saveButton = (
-    <Button onClick={save} disabled={sending || count === 0 || saved}>
+    // Con 0 jugadores también se puede guardar: así se vacía el equipo guardado
+    <Button onClick={save} disabled={sending || saved}>
       <img src={saveIcon} alt="" width="16" height="16" />
       {saveLabel}
     </Button>

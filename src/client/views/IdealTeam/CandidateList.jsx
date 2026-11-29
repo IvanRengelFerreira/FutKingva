@@ -30,6 +30,7 @@ export default function CandidateList({ slot, assigned, onAdd }) {
     slot,
     onlySlot: onlySlot === 'slot',
     query,
+    sort,
   });
 
   const position = slot ? slotPosition(slot) : null;

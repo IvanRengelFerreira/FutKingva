@@ -25,10 +25,11 @@ export default function TeamSummary({ assigned }) {
       <dl className="ideal-team-summary__list">
         {items.map((item) => (
           <div key={item.label} className="ideal-team-summary__item">
+            {/* dt antes que dd (los lectores leen la etiqueta primero); el CSS pone la cifra arriba */}
+            <dt className="ideal-team-summary__label">{item.label}</dt>
             <dd className={`ideal-team-summary__value${item.gold ? ' ideal-team-summary__value--gold' : ''}`}>
               {item.value}
             </dd>
-            <dt className="ideal-team-summary__label">{item.label}</dt>
           </div>
         ))}
       </dl>

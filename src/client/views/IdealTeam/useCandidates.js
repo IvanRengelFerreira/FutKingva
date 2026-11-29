@@ -1,4 +1,6 @@
 // Carga de candidatos para 11 · Mi equipo ideal desde GET /api/players con búsqueda diferida y «Ver más».
+// El orden elegido (goles, asistencias, valoración) lo hace el servidor: así salen los mejores de verdad,
+// no los primeros cargados reordenados.
 import { useEffect, useState } from 'react';
 import { fitsSlot, slotPositionGroups } from '../../../shared/positions.js';
 import { listPlayers } from '../../services/players.js';
@@ -9,22 +11,24 @@ const LIMIT_STEP = 20;
 const MAX_FETCH_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 250;
 
-async function fetchCandidates({ slot, onlySlot, search, limit, queryKey, signal }) {
+async function fetchCandidates({ slot, onlySlot, search, sort, limit, queryKey, signal }) {
   if (!slot) return { items: [], hasMore: false, queryKey };
 
   if (!onlySlot) {
-    const result = await listPlayers({ search, limit }, { signal });
+    const result = await listPlayers({ search, sort, limit }, { signal });
     return { items: result.items, hasMore: result.items.length < result.total, queryKey };
   }
 
   const groups = slotPositionGroups(slot);
-  const responses = await Promise.all(groups.map((position) => listPlayers({ search, position, limit }, { signal })));
+  const responses = await Promise.all(
+    groups.map((position) => listPlayers({ search, position, sort, limit }, { signal })),
+  );
   const merged = responses.flatMap((response) => response.items).filter((player) => fitsSlot(player, slot));
   const hasMore = responses.some((response) => response.items.length < response.total);
   return { items: merged, hasMore, queryKey };
 }
 
-export function useCandidates({ slot, onlySlot, query }) {
+export function useCandidates({ slot, onlySlot, query, sort }) {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [limit, setLimit] = useState(INITIAL_LIMIT);
 
@@ -33,7 +37,7 @@ export function useCandidates({ slot, onlySlot, query }) {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const queryKey = `${slot ?? ''}|${onlySlot}|${debouncedQuery}`;
+  const queryKey = `${slot ?? ''}|${onlySlot}|${debouncedQuery}|${sort}`;
   const [previousKey, setPreviousKey] = useState(queryKey);
   if (queryKey !== previousKey) {
     setPreviousKey(queryKey);
@@ -41,8 +45,8 @@ export function useCandidates({ slot, onlySlot, query }) {
   }
 
   const { data, error, loading, reload } = useApi(
-    (signal) => fetchCandidates({ slot, onlySlot, search: debouncedQuery, limit, queryKey, signal }),
-    [slot, onlySlot, debouncedQuery, limit],
+    (signal) => fetchCandidates({ slot, onlySlot, search: debouncedQuery, sort, limit, queryKey, signal }),
+    [slot, onlySlot, debouncedQuery, sort, limit],
   );
 
   const sameQuery = data?.queryKey === queryKey;

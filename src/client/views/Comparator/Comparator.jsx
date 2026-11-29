@@ -31,6 +31,7 @@ import plusGoldIcon from '../../assets/icon-plus.svg';
 import saveIcon from '../../assets/icon-save.svg';
 import removeIcon from '../../assets/icon-remove.svg';
 import './Comparator.css';
+import useErrorNotice from '../../hooks/useErrorNotice.js';
 
 // 10 · Comparador (RF4): comparar de 2 a 4 jugadores lado a lado y en un gráfico radar.
 // Cada jugador tiene su color (serie 1–4) en la tarjeta, la tabla y el radar; al quitar uno, los siguientes cambian de color.
@@ -48,7 +49,9 @@ export default function Comparator() {
   const [searchOpen, setSearchOpen] = useState(false); // Solo en móvil: buscador debajo de las tarjetas
   const { sending: saving, serverFields, message: saveMessage, clearServerError, submit } = useFormSubmit();
 
-  const { data: standingsData } = useApi((signal) => getStandings(undefined, { signal }), []);
+  const { data: standingsData, error: standingsError } = useApi((signal) => getStandings(undefined, { signal }), []);
+  // Sin la lista de temporadas el filtro solo ofrece la actual: se avisa en vez de callarlo
+  useErrorNotice(standingsError, 'No se han podido cargar las temporadas');
   const idsKey = playerIds.join(',');
   const {
     data: playersData,
@@ -61,8 +64,13 @@ export default function Comparator() {
     [idsKey, season],
   );
 
-  const isLoadingPlayers = playerIds.length > 0 && playersLoading;
-  const players = playerIds.length > 0 && !isLoadingPlayers && !playersError ? (playersData?.items ?? []) : [];
+  // Solo la primera carga pinta «Cargando…»: al añadir o quitar un jugador se siguen viendo los que ya estaban
+  // (sin parpadeo y sin vaciar el buscador) hasta que llegan los datos nuevos
+  const isLoadingPlayers = playerIds.length > 0 && playersLoading && !playersData;
+  const players =
+    playerIds.length > 0 && !playersError
+      ? (playersData?.items ?? []).filter((player) => playerIds.includes(player.id))
+      : [];
   const activeIds = players.map((player) => player.id);
   const saveError = serverFields.playerIds || saveMessage;
 
@@ -101,7 +109,7 @@ export default function Comparator() {
       <ComparatorHeader
         saved={saved}
         saving={saving}
-        canSave={!isLoadingPlayers && !playersError && players.length >= MIN_PLAYERS}
+        canSave={!playersLoading && !playersError && players.length >= MIN_PLAYERS}
         onNew={reset}
         onSave={save}
       />
