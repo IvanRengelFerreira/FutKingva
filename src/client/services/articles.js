@@ -1,4 +1,4 @@
-// Artículos de los editores (/api/articles) y artículos guardados (/api/me/saved-articles). Responsable: Carlota.
+// Artículos de los editores (/api/articles), artículos guardados (/api/me/saved-articles) y reportes. Responsable: Carlota.
 // Formato del cuerpo y de la portada: src/shared/validation/article.js.
 import { apiFetch } from './client.js';
 
@@ -26,3 +26,9 @@ export const deleteArticle = (id) => apiFetch(`/articles/${id}`, { method: 'DELE
 /** Guardar o quitar de guardados (botón «Guardar» de 09) */
 export const saveArticle = (id) => apiFetch(`/me/saved-articles/${id}`, { method: 'PUT' });
 export const unsaveArticle = (id) => apiFetch(`/me/saved-articles/${id}`, { method: 'DELETE' });
+
+/** 12 · Mi perfil: artículos guardados, los más recientes primero → { items: [tarjeta de artículo] } */
+export const getSavedArticles = (options) => apiFetch('/me/saved-articles', options);
+
+/** Reportar un artículo (RF8): { reason } → 201 (409 si ya tienes un reporte pendiente de ese artículo) */
+export const reportArticle = (id, data) => apiFetch(`/articles/${id}/reports`, { method: 'POST', body: data });

@@ -316,19 +316,6 @@
   color: var(--text-secondary);
 }
 
-/* Hueco de imagen o gráfico del editor */
-.article__placeholder {
-  align-items: center;
-  padding: 40px 20px;
-  border-style: dashed;
-}
-
-.article__placeholder-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
 /* Análisis relacionados: tres tarjetas sencillas */
 .article__related {
   display: flex;
@@ -459,4 +446,64 @@
     flex-direction: column;
     gap: 12px;
   }
+}
+
+/* «Reportar este artículo» (RF8), al final de la columna de lectura */
+.article__report {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.article__report-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.article__report-button:hover {
+  color: var(--text-primary);
+}
+
+.article__report-button:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 4px;
+}
+
+.article__report-sent {
+  color: var(--status-win);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.article-report {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.article-report__title {
+  font-size: 18px;
+}
+
+.article-report__intro {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.article-report__error {
+  color: var(--status-loss);
+  font-size: 14px;
+}
+
+.article-report__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }

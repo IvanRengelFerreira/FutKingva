@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import Breadcrumbs from '../../components/Breadcrumbs/Breadcrumbs.jsx';
 import Tag from '../../components/Tag/Tag.jsx';
 import Avatar from '../../components/Avatar/Avatar.jsx';
@@ -17,12 +17,15 @@ import { coverProps } from '../../components/Illustration/coverProps.js';
 import { longDate } from '../Analysis/dates.js';
 import { copyText } from './clipboard.js';
 import Block from './Block.jsx';
+import ReportForm from './ReportForm.jsx';
 import './Article.css';
 
 // 09 · Artículo: un análisis completo en columna de lectura, con sus relacionados al final (GET /api/articles/:id).
 // Se llega desde las tarjetas de Análisis (08): /analisis/<id del artículo>.
 // Solo se ven los artículos publicados; si el id no existe, es un borrador o está programado, «Página no encontrada».
-// «Guardar» lo guarda en la cuenta (PUT/DELETE /api/me/saved-articles/:id); sin sesión lleva a Acceso.
+// «Guardar» lo guarda en la cuenta (PUT/DELETE /api/me/saved-articles/:id) y se ve en 12 · Mi perfil.
+// «Reportar este artículo» (RF8) manda el motivo al panel de moderación de 20 · Administración.
+// Sin sesión, los dos llevan a Acceso y, al entrar, se vuelve a este artículo.
 // «Compartir» copia la dirección del artículo.
 // Diseño: Figma › Mockups › 09 · Artículo
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=53-556
@@ -56,8 +59,13 @@ export default function Article() {
 function ArticleView({ article }) {
   const { user } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
   const [saved, setSaved] = useState(article.saved);
   const [message, setMessage] = useState('');
+  // Formulario de reporte: cerrado, abierto o ya enviado
+  const [report, setReport] = useState('closed');
+
+  const goToLogin = () => navigate('/acceso', { state: { from: location.pathname } });
 
   // Jugadores y equipos que salen en el texto, por id
   const refs = {
@@ -82,7 +90,7 @@ function ArticleView({ article }) {
 
   async function toggleSaved() {
     if (!user) {
-      navigate('/acceso');
+      goToLogin();
       return;
     }
     const next = !saved;
@@ -154,6 +162,26 @@ function ArticleView({ article }) {
         {article.body.map((block, index) => (
           <Block key={index} block={block} refs={refs} />
         ))}
+
+        <footer className="article__report">
+          {report === 'open' && (
+            <ReportForm articleId={article.id} onCancel={() => setReport('closed')} onSent={() => setReport('sent')} />
+          )}
+          {report === 'sent' && (
+            <p className="article__report-sent" role="status">
+              Gracias. Hemos recibido tu reporte y el equipo de moderación lo revisará.
+            </p>
+          )}
+          {report === 'closed' && (
+            <button
+              type="button"
+              className="article__report-button"
+              onClick={() => (user ? setReport('open') : goToLogin())}
+            >
+              Reportar este artículo
+            </button>
+          )}
+        </footer>
       </div>
 
       {article.related.length > 0 && (
