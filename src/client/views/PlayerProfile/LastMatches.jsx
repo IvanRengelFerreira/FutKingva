@@ -3,6 +3,7 @@ import Crest from '../../components/Crest/Crest.jsx';
 import FormGuide from '../../components/FormGuide/FormGuide.jsx';
 import Rating from '../../components/Rating/Rating.jsx';
 import { MISSING, formatNumber, formatScore } from './format.js';
+import { seasonQuery } from '../../utils/season.js';
 
 const MOBILE_MATCHES_COUNT = 4;
 const DESKTOP_MATCHES_COUNT = 5;
@@ -30,7 +31,7 @@ function Value({ rating, size }) {
   return rating != null ? <Rating value={rating} size={size} /> : <span className="player-match__none">{MISSING}</span>;
 }
 
-export default function LastMatches({ team, lastMatches, isMobile }) {
+export default function LastMatches({ team, season, lastMatches, isMobile }) {
   const matches = lastMatches.slice(0, isMobile ? MOBILE_MATCHES_COUNT : DESKTOP_MATCHES_COUNT);
 
   return (
@@ -41,12 +42,13 @@ export default function LastMatches({ team, lastMatches, isMobile }) {
         </h2>
         <span className="player-section-head__line" aria-hidden="true" />
         {team && (
-          <Link className="player-section-head__link" to={`/equipos/${team.id}`}>
+          <Link className="player-section-head__link" to={`/equipos/${team.id}${seasonQuery(season)}`}>
             {isMobile ? 'Ver' : 'Ver todos'} <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>
 
+      {matches.length > 0 && <p className="player-matches__legend">(C) en casa · (F) fuera</p>}
       {matches.length === 0 ? (
         <div className="player-card">
           <p className="player-card__empty">Todavía no hay partidos registrados de este jugador.</p>
@@ -70,6 +72,9 @@ export default function LastMatches({ team, lastMatches, isMobile }) {
       ) : (
         <div className="player-card">
           <table className="player-matches__table">
+            <caption className="visually-hidden">
+              Últimos partidos: rival, resultado, goles, asistencias, minutos y valoración
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Rival</th>

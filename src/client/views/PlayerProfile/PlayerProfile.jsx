@@ -11,6 +11,8 @@ import PerformanceChart from './PerformanceChart.jsx';
 import LastMatches from './LastMatches.jsx';
 import useIsMobile from '../../hooks/useIsMobile.js';
 import './PlayerProfile.css';
+import SeasonNotFound from '../../components/SeasonNotFound/SeasonNotFound.jsx';
+import { isSeasonError, seasonQuery } from '../../utils/season.js';
 
 // 04 · Ficha de jugador: cabecera con valoración, indicadores de la temporada, gráfico de
 // rendimiento por jornada y últimos partidos. Pública. El jugador sale del id de la dirección
@@ -34,8 +36,11 @@ function PlayerPage({ playerId }) {
     [playerId, season],
   );
 
-  if (loading) return <LoadingState label="Cargando jugador…" />;
+  // Solo la primera carga: al cambiar de temporada se sigue viendo la ficha hasta que llegan los datos nuevos
+  if (loading && !data) return <LoadingState label="Cargando jugador…" />;
   // 400 (dirección sin número) o 404 (no existe): la página de «no encontrado», no el aviso de error
+  // ?season=abc o un año sin datos: la ficha existe, lo que falla es la temporada
+  if (isSeasonError(error)) return <SeasonNotFound to={`/jugadores/${playerId}`} />;
   if ([400, 404].includes(error?.status)) return <PlayerNotFound playerId={playerId} />;
   if (error) return <ErrorState error={error} title="No se ha podido cargar el jugador" onRetry={reload} />;
   const changeSeason = (year) => setSearchParams({ season: year }, { replace: true });
@@ -48,7 +53,7 @@ function PlayerContent({ data, onSeasonChange }) {
 
   const breadcrumbs = [
     { label: 'Equipos y jugadores', shortLabel: 'Equipos', to: '/equipos' },
-    ...(team ? [{ label: team.name, to: `/equipos/${team.id}` }] : []),
+    ...(team ? [{ label: team.name, to: `/equipos/${team.id}${seasonQuery(season)}` }] : []),
     { label: player.name },
   ];
 
@@ -66,7 +71,7 @@ function PlayerContent({ data, onSeasonChange }) {
           onSeasonChange={onSeasonChange}
           isMobile={isMobile}
         />
-        <LastMatches team={team} lastMatches={lastMatches} isMobile={isMobile} />
+        <LastMatches team={team} season={season} lastMatches={lastMatches} isMobile={isMobile} />
       </div>
     </section>
   );

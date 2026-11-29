@@ -653,3 +653,9 @@
     gap: 12px;
   }
 }
+
+.player-matches__legend {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}

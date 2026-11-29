@@ -71,11 +71,12 @@ export default function PerformanceChart({ player, season, seasons, lastMatches,
                 <span className="player-legend__swatch player-legend__swatch--gold" />≥ 8
               </li>
               <li className="player-legend__item">
-                <span className="player-legend__swatch player-legend__swatch--win" />7 – 8
+                <span className="player-legend__swatch player-legend__swatch--win" />
+                &lt; 8
               </li>
               <li className="player-legend__item">
                 <span className="player-legend__dash" />
-                Media {formatNumber(average, 1)}
+                Media de estas jornadas {formatNumber(average, 1)}
               </li>
             </ul>
           </>

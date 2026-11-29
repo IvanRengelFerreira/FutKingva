@@ -19,8 +19,8 @@ export function formatHeight(heightCm) {
 }
 
 // 3 → «3.º en LaLiga»
-export function formatRank(rank) {
-  return rank != null ? `${rank}.º en LaLiga` : null;
+export function formatRank(rank, what) {
+  return rank != null ? `${rank}.º de LaLiga en ${what}` : null;
 }
 
 // [3, 0] → «3 – 0»

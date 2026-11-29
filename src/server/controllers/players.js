@@ -1,5 +1,6 @@
 // Jugadores de LaLiga (04 · Ficha de jugador, 10 · Comparador, 11 · Equipo ideal). Responsable: Ivan.
 //   GET /api/players?search=&ids=&position=&sort=&scope=&limit=&offset=  → listado paginado
+//     ?q= vale igual que ?search= (como en /api/teams y /api/articles)
 //     ?scope=all: sin el filtro de plantilla (todo el histórico; lo usa el Editor de artículo para enlazar jugadores)
 //     ?sort=rating|goals|assists|name (por defecto rating; lo usa 02 · Equipos y jugadores, Angel)
 //   GET /api/players/:id?season=2025                        → ficha completa del jugador
@@ -56,7 +57,13 @@ export async function list(req, res) {
 
   const { limit, offset } = readPagination(req.query);
   const onlySquad = parseScope(req.query.scope) === 'squad';
-  const filter = playerFilter(season.id, isCurrent, onlySquad, toLikePattern(req.query.search), position);
+  const filter = playerFilter(
+    season.id,
+    isCurrent,
+    onlySquad,
+    toLikePattern(req.query.search ?? req.query.q),
+    position,
+  );
   const sort = parseSort(req.query.sort);
 
   const [total, ids, seasons] = await Promise.all([
@@ -73,10 +80,10 @@ export async function list(req, res) {
 /** GET /api/players/:id */
 export async function detail(req, res) {
   const id = readId(req.params.id, 'id del jugador');
-  const { season, isCurrent } = await resolveSeason(req.query.season);
-
   const player = await prisma.players.findUnique({ where: { id }, include: { teams: TEAM_INCLUDE } });
   if (!player) throw AppError.notFound('No existe ese jugador');
+
+  const { season, isCurrent } = await resolveProfileSeason(id, req.query.season);
 
   const [seasonRows, allSeasonStats, appearances, seasons] = await Promise.all([
     findPlayerSeasonRows(id, season.id),
@@ -98,6 +105,25 @@ export async function detail(req, res) {
     ranks: computeRanks(stats, allSeasonStats),
     lastMatches: appearances.map(playerAppearance),
   });
+}
+
+// Temporada de la ficha: la pedida (?season) o, sin ella, la actual. Si el jugador no tiene datos este año
+// (retirado o fuera de LaLiga), su última temporada con datos: así la ficha no abre vacía.
+async function resolveProfileSeason(playerId, seasonParam) {
+  const resolved = await resolveSeason(seasonParam);
+  if (seasonParam !== undefined && seasonParam !== '') return resolved;
+
+  const hasCurrent = await prisma.player_season_stats.count({
+    where: { player_id: playerId, season_id: resolved.season.id },
+  });
+  if (hasCurrent) return resolved;
+
+  const last = await prisma.player_season_stats.findFirst({
+    where: { player_id: playerId },
+    orderBy: { seasons: { start_year: 'desc' } },
+    select: { seasons: true },
+  });
+  return last ? { season: last.seasons, isCurrent: false } : resolved;
 }
 
 function parsePosition(value) {
@@ -270,9 +296,10 @@ function findPlayerSeasonRows(playerId, seasonId) {
 }
 
 // En la temporada actual manda el club vigente (players.team_id); en históricas, el club con más partidos/minutos ese año
+// En una temporada pasada, solo el club de esa temporada (sin datos, ninguno: no el club de ahora)
 function pickSeasonClub(player, seasonRows, isCurrent) {
   const mainSeasonTeam = seasonRows[0]?.teams ?? null;
-  return isCurrent ? (player.teams ?? mainSeasonTeam) : (mainSeasonTeam ?? player.teams);
+  return isCurrent ? (player.teams ?? mainSeasonTeam) : mainSeasonTeam;
 }
 
 // Todas las apariciones de la temporada (máx. 38), de más reciente a más antigua: LastMatches muestra 5/4
