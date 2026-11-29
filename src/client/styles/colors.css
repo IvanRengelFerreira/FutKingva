@@ -32,7 +32,7 @@
   /* Texto */
   --text-primary: #f3f6f4; /* Títulos y texto principal */
   --text-secondary: #a3b8ad; /* Texto de apoyo, etiquetas */
-  --text-tertiary: #66806f; /* Metadatos, placeholders, deshabilitado */
+  --text-tertiary: #74917e; /* Metadatos, placeholders, deshabilitado (4,5:1 sobre base, superficie y elevado: WCAG AA) */
 
   /* Estados */
   --status-win: #3ddc97; /* Victoria, subida, valor positivo, correcto */

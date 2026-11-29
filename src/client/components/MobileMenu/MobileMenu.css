@@ -60,6 +60,12 @@
 
 .mobile-menu__close {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Área táctil de 44 × 44 px con el icono de 22 px en el mismo sitio */
+  min-width: 44px;
+  min-height: 44px;
+  margin: -11px;
   padding: 0;
   border: none;
   background: none;

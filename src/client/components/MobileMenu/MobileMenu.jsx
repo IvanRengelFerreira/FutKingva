@@ -46,6 +46,25 @@ export default function MobileMenu({ open, onClose, user = null }) {
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab') keepFocusInside(e);
+    }
+
+    // aria-modal: el Tab da la vuelta dentro del cajón en vez de irse a la página de detrás
+    function keepFocusInside(e) {
+      const drawer = document.getElementById('mobile-menu');
+      const focusable = drawer?.querySelectorAll(
+        'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
 
     document.addEventListener('keydown', handleKeyDown);
