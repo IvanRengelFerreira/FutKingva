@@ -35,10 +35,11 @@ export function NotificationsProvider({ children }) {
   const [olderUnread, setOlderUnread] = useState(0);
   const [connected, setConnected] = useState(isConnected);
 
-  // Cada inicio o cierre de sesión cambia el objeto user: se vacía la lista en este mismo render
-  const [lastUser, setLastUser] = useState(user);
-  if (lastUser !== user) {
-    setLastUser(user);
+  // Cada inicio o cierre de sesión cambia de usuario: se vacía la lista en este mismo render.
+  // Se compara el id (no el objeto): editar el perfil crea otro objeto user y no debe vaciar la campana.
+  const [lastUserId, setLastUserId] = useState(userId);
+  if (lastUserId !== userId) {
+    setLastUserId(userId);
     setItems([]);
     setOlderUnread(0);
   }
