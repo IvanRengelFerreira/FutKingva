@@ -5,6 +5,7 @@ import RoleNotice from '../../components/RoleNotice/RoleNotice.jsx';
 import StatCard from '../../components/StatCard/StatCard.jsx';
 import Tabs from '../../components/Tabs/Tabs.jsx';
 import { getAdminStats } from '../../services/admin.js';
+import useErrorNotice from '../../hooks/useErrorNotice.js';
 import { useApi } from '../../services/useApi.js';
 import UsersPanel from './UsersPanel.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
@@ -53,7 +54,12 @@ function AdminStats({ stats }) {
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState('users');
-  const { data: stats, error, loading, reload: reloadStats } = useApi((signal) => getAdminStats({ signal }), []);
+  const { data, error, loading, reload: reloadStats } = useApi((signal) => getAdminStats({ signal }), []);
+  // Si falla la recarga tras una acción se siguen viendo los indicadores de antes (y los paneles no se desmontan)
+  const [lastStats, setLastStats] = useState(null);
+  if (data && data !== lastStats) setLastStats(data);
+  const stats = data ?? lastStats;
+  useErrorNotice(error && lastStats ? error : null, 'No se han podido actualizar los indicadores');
 
   const pendingReports = stats?.pendingReports ?? 0;
   const messages = stats?.messages ?? 0;
@@ -108,7 +114,7 @@ export default function AdminDashboard() {
           anteriores mientras refresca para no desmontar los paneles ni perder sus filtros, página y avisos */}
       {loading && !stats ? (
         <LoadingState label="Cargando panel de administración…" />
-      ) : error ? (
+      ) : error && !stats ? (
         <ErrorState error={error} title="No se ha podido cargar el panel de administración" onRetry={reloadStats} />
       ) : (
         <>

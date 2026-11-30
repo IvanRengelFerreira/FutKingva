@@ -29,6 +29,8 @@ export default function MessagesPanel({ onStatsChange }) {
   });
 
   function markDone(message) {
+    // Atender = borrar el mensaje (no hay estado «leído»): se confirma antes
+    if (!window.confirm(`¿Marcar como atendido el mensaje de ${message.name}? Se borrará de la lista.`)) return;
     runAction(() => deleteAdminMessage(message.id), {
       successMessage: `Mensaje de ${message.name} marcado como atendido.`,
       removed: true,
