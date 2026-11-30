@@ -13,6 +13,7 @@ import { toResultRow, toUpcomingRow } from './matchRows.js';
 import { COMPETITION_FILTERS, STANDINGS_COMPETITION, matchesFilter } from './filters.js';
 import { useLiveHome } from './useLiveHome.js';
 import { onConnectionChange } from '../../services/realtime.js';
+import useErrorNotice from '../../hooks/useErrorNotice.js';
 import './Home.css';
 
 const RESULTS_SHOWN = 6; // Escritorio; en móvil se ven 4
@@ -28,13 +29,19 @@ const STANDINGS_SHOWN = 5;
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=40-20
 export default function Home() {
   const { data, error, loading, reload } = useApi((signal) => getHome({ signal }), []);
-  const liveData = useLiveHome(data);
+  // Lo último que llegó bien: si falla una recarga (al volver la conexión) se sigue viendo Inicio y se avisa abajo
+  const [lastData, setLastData] = useState(null);
+  if (data && data !== lastData) setLastData(data);
+  const shown = data ?? lastData;
+  const liveData = useLiveHome(shown);
+  useErrorNotice(error && lastData ? error : null, 'No se ha podido actualizar el inicio');
 
   // Si la conexión en directo se corta y vuelve, lo que pasó mientras tanto no ha llegado: se pide todo de nuevo
   useEffect(() => {
     let wasDown = false;
-    return onConnectionChange((connected) => {
-      if (!connected) wasDown = true;
+    return onConnectionChange((connected, reason) => {
+      // El corte que hace la propia web al iniciar o cerrar sesión (reconnect) no cuenta: no se ha perdido nada
+      if (!connected) wasDown = wasDown || reason !== 'io client disconnect';
       else if (wasDown) {
         wasDown = false;
         reload();
@@ -42,9 +49,9 @@ export default function Home() {
     });
   }, [reload]);
 
-  if (loading && !data) return <LoadingState label="Cargando inicio…" />;
-  if (error) return <ErrorState error={error} title="No se ha podido cargar el inicio" onRetry={reload} />;
-  return <HomeContent data={liveData ?? data} />;
+  if (loading && !shown) return <LoadingState label="Cargando inicio…" />;
+  if (error && !shown) return <ErrorState error={error} title="No se ha podido cargar el inicio" onRetry={reload} />;
+  return <HomeContent data={liveData ?? shown} />;
 }
 
 function HomeContent({ data }) {
