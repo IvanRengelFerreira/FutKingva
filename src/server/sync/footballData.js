@@ -1,5 +1,5 @@
-// TEMPORAL: cliente mínimo de football-data.org para los botones manuales de sincronización (20 · Administración).
-// La sincronización automática periódica se implementará en otra tarea.
+// Cliente mínimo de football-data.org: lo usan los botones de sincronización de 20 · Administración y la
+// sincronización automática (sync/scheduler.js).
 
 import { AppError } from '../errors/AppError.js';
 

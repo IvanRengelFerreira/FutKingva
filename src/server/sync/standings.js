@@ -1,5 +1,4 @@
-// TEMPORAL: recálculo de la clasificación (RF6) tras la sincronización manual de partidos.
-// La sincronización automática periódica se implementará en otra tarea.
+// Recálculo de la clasificación (RF6) tras cada sincronización de partidos, manual o automática (sync/matches.js).
 //
 // Criterios de LaLiga:
 //   1. Puntos.
