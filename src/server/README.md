@@ -56,7 +56,7 @@ El comando termina cuando la base de datos está lista (`Container futkingva-db 
 
 ```powershell
 cd src/server
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # Windows (PowerShell); en macOS / Linux: cp .env.example .env
 ```
 
 Genera la clave de las sesiones con este comando y pega el resultado en `.env`, detrás de `SESSION_SECRET=`:
