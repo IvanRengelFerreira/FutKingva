@@ -316,19 +316,6 @@
   color: var(--text-secondary);
 }
 
-/* Hueco de imagen o gráfico del editor */
-.article__placeholder {
-  align-items: center;
-  padding: 40px 20px;
-  border-style: dashed;
-}
-
-.article__placeholder-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
 /* Análisis relacionados: tres tarjetas sencillas */
 .article__related {
   display: flex;

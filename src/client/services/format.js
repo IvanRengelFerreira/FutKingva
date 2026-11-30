@@ -44,10 +44,10 @@ export function numericDate(iso) {
   });
 }
 
-/** Mes y año en hora de Madrid: «09/2026» */
+/** Mes y año en hora de Madrid: «septiembre de 2026» */
 export function monthYear(iso) {
   return new Date(iso).toLocaleDateString('es-ES', {
-    month: '2-digit',
+    month: 'long',
     year: 'numeric',
     timeZone: TIME_ZONE,
   });

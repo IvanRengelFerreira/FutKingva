@@ -1,12 +1,11 @@
 import { formatDecimal } from '../Referees/format.js';
+// La BD guarda el país en inglés: la misma traducción que las fichas de jugador
+import { countryName } from '../../../shared/countries.js';
 
 // Cálculos de 07 · Ficha de árbitro sobre los datos de la API.
 
 const MIN_CHART_MAX = 8; // Tope del gráfico del mockup; sube si algún partido tuvo más tarjetas
 export const CHART_GRID_STEPS = 4;
-
-// La BD guarda el país en inglés
-const COUNTRY_NAMES = { Spain: 'España' };
 
 // Texto de la cabecera: cuánto se aleja de la media de LaLiga («+12 % sobre la media de LaLiga (5,1)»).
 // null si falta alguna de las dos cifras.
@@ -22,10 +21,7 @@ export function describeLeagueComparison(cardsPerMatch, leagueCardsPerMatch) {
 
 // Líneas de datos bajo el nombre: país y comité (solo lo que se sepa)
 export function buildMeta(referee) {
-  return [
-    referee.nationality && (COUNTRY_NAMES[referee.nationality] ?? referee.nationality),
-    referee.committee && `Comité de ${referee.committee}`,
-  ].filter(Boolean);
+  return [countryName(referee.nationality), referee.committee && `Comité de ${referee.committee}`].filter(Boolean);
 }
 
 // El gráfico va de la jornada más antigua a la más reciente (BarChart: amarillas + rojas apiladas)

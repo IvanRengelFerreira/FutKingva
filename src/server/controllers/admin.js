@@ -9,6 +9,7 @@ import { toLikePattern, foldedLike } from '../utils/search.js';
 import { publicUser } from '../utils/users.js';
 import { disconnectUser } from '../realtime/socket.js';
 import { REPORT_STATUSES, USER_ROLES, USER_STATUSES } from '../../shared/validation/admin.js';
+import { isDemoEmail } from '../../shared/demoAccounts.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -121,16 +122,17 @@ function adminReport(report) {
   };
 }
 
-/** GET /api/admin/stats → contadores del panel */
+/** GET /api/admin/stats → contadores del panel (messages: mensajes de contacto sin borrar) */
 export async function stats(req, res) {
-  const [users, editors, blockedAccounts, pendingReports] = await Promise.all([
+  const [users, editors, blockedAccounts, pendingReports, messages] = await Promise.all([
     prisma.users.count(),
     prisma.users.count({ where: { role: 'EDITOR' } }),
     prisma.users.count({ where: { status: 'BLOCKED' } }),
     prisma.reports.count({ where: { status: 'PENDING' } }),
+    prisma.contact_messages.count(),
   ]);
 
-  res.json({ users, editors, blockedAccounts, pendingReports });
+  res.json({ users, editors, blockedAccounts, pendingReports, messages });
 }
 
 /** GET /api/admin/users → listado paginado y filtrable por búsqueda, rol y estado */
@@ -157,10 +159,14 @@ export async function listUsers(req, res) {
   });
 }
 
+// Las cuentas de demostración no se tocan: las usan los botones «Acceso rápido de prueba» de 14 · Acceso
+const DEMO_ACCOUNT = 'Las cuentas de demostración no se pueden modificar ni eliminar';
+
 async function ensureOtherUser(id, currentUserId, selfMessage) {
   if (id === currentUserId) throw AppError.conflict(selfMessage);
-  const existing = await prisma.users.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.users.findUnique({ where: { id }, select: { id: true, email: true } });
   if (!existing) throw AppError.notFound('No existe ese usuario');
+  if (isDemoEmail(existing.email)) throw AppError.conflict(DEMO_ACCOUNT);
 }
 
 /** PATCH /api/admin/users/:id  { role?, status? } → usuario actualizado */
@@ -213,12 +219,14 @@ export async function listReports(req, res) {
   });
 }
 
-/** PATCH /api/admin/reports/:id  { action: 'dismiss' | 'remove' } → reporte resuelto */
+/** PATCH /api/admin/reports/:id  { action: 'dismiss' (descartar) | 'remove' (aceptar y ocultar) } → reporte resuelto */
 export async function resolveReport(req, res) {
   const id = readId(req.params.id, 'id del reporte');
   const { action } = req.body;
   const nextStatus = action === 'remove' ? 'RESOLVED' : 'DISMISSED';
 
+  // La misma hora para este reporte y los que se cierran con él: «Ocultos» la enseña como fecha de ocultación
+  const now = new Date();
   const updated = await prisma.$transaction(async (tx) => {
     const report = await tx.reports.findUnique({
       where: { id },
@@ -230,17 +238,93 @@ export async function resolveReport(req, res) {
     // Comprobamos status = PENDING al actualizar para evitar que dos administradores lo resuelvan a la vez
     const { count } = await tx.reports.updateMany({
       where: { id, status: 'PENDING' },
-      data: { status: nextStatus, resolved_at: new Date(), resolved_by: req.user.id },
+      data: { status: nextStatus, resolved_at: now, resolved_by: req.user.id },
     });
     if (count === 0) throw AppError.conflict('Este reporte ya se ha resuelto');
 
-    // Nunca borramos el artículo: reports.article_id lleva ON DELETE CASCADE y perderíamos el historial
+    // Aceptar el reporte oculta el artículo (solo lo ven su autor y los administradores, y el autor no puede volver
+    // a publicarlo). No se borra: reports.article_id lleva ON DELETE CASCADE y perderíamos el historial.
+    // Los demás reportes pendientes del mismo artículo quedan resueltos con este.
     if (action === 'remove' && report.article_id != null) {
-      await tx.articles.update({ where: { id: report.article_id }, data: { status: 'DRAFT' } });
+      await tx.articles.update({ where: { id: report.article_id }, data: { status: 'HIDDEN' } });
+      await tx.reports.updateMany({
+        where: { article_id: report.article_id, status: 'PENDING' },
+        data: { status: 'RESOLVED', resolved_at: now, resolved_by: req.user.id },
+      });
     }
 
     return tx.reports.findUnique({ where: { id }, select: REPORT_FIELDS });
   });
 
   res.json(adminReport(updated));
+}
+
+// --- Artículos ocultos por moderación ------------------------------------------
+
+/** GET /api/admin/articles/hidden → artículos ocultos tras aceptar un reporte, con el motivo del último */
+export async function listHiddenArticles(req, res) {
+  const { limit, offset } = readPagination(req.query);
+  const where = { status: 'HIDDEN' };
+  const [rows, total] = await Promise.all([
+    prisma.articles.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        updated_at: true,
+        published_at: true,
+        users: { select: { name: true } },
+        // Del último ocultamiento (todos sus reportes comparten resolved_at), el primero que se envió
+        reports: {
+          where: { status: 'RESOLVED' },
+          orderBy: [{ resolved_at: 'desc' }, { created_at: 'asc' }],
+          take: 1,
+          select: { reason: true, resolved_at: true },
+        },
+      },
+      orderBy: [{ updated_at: 'desc' }, { id: 'desc' }],
+      take: limit,
+      skip: offset,
+    }),
+    prisma.articles.count({ where }),
+  ]);
+
+  res.json({
+    items: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      author: row.users?.name ?? null,
+      reason: row.reports[0]?.reason ?? null,
+      hiddenAt: row.reports[0]?.resolved_at ?? row.updated_at,
+      draft: row.published_at === null, // Se ocultó siendo borrador: al sacarlo vuelve a borrador
+    })),
+    total,
+    limit,
+    offset,
+  });
+}
+
+/**
+ * PATCH /api/admin/articles/:id/restore → vuelve a publicarlo con su fecha de publicación → { status }.
+ * Si se ocultó siendo borrador (sin fecha), vuelve a borrador: el CHECK de articles no deja PUBLISHED sin fecha.
+ */
+export async function restoreArticle(req, res) {
+  const id = readId(req.params.id, 'id del artículo');
+  // Solo si sigue oculto (where con status): si otro administrador ya lo restauró, 409
+  const published = await prisma.articles.updateMany({
+    where: { id, status: 'HIDDEN', published_at: { not: null } },
+    data: { status: 'PUBLISHED' },
+  });
+  const draft = published.count
+    ? { count: 0 }
+    : await prisma.articles.updateMany({
+        where: { id, status: 'HIDDEN', published_at: null },
+        data: { status: 'DRAFT' },
+      });
+  if (published.count + draft.count === 0) {
+    const exists = await prisma.articles.findUnique({ where: { id }, select: { id: true } });
+    if (!exists) throw AppError.notFound('No existe ese artículo');
+    throw AppError.conflict('Este artículo ya no está oculto');
+  }
+  res.json({ status: published.count ? 'published' : 'draft' });
 }

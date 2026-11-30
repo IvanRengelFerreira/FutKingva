@@ -21,13 +21,15 @@ import TagsField from './TagsField.jsx';
 import RelatedField from './RelatedField.jsx';
 import CoverBox from './CoverBox.jsx';
 import './ArticleEditor.css';
+import useUnsavedChanges from '../../hooks/useUnsavedChanges.js';
 
 // 18 · Editor de artículo (RF7): escribir o editar un análisis. Solo para el rol editor (y solo sus artículos).
 //   /editor/articulo             → artículo nuevo (vacío); al guardarlo por primera vez pasa a /editor/articulo/<id>
 //   /editor/articulo/<id>        → artículo propio de la BD (GET /api/articles/:id/edit), en cualquier estado
 // El editor de texto usa contentEditable y las órdenes del navegador (negrita, cursiva, título, lista,
 // cita, enlace), sin bibliotecas. Al guardar, el HTML se pasa a bloques (blockHtml.js): la BD no guarda HTML.
-// «Jugador» inserta la ficha del jugador elegido; «Imagen» y «Gráfico», un hueco con su pie.
+// «Jugador» inserta la ficha del jugador elegido. No hay bloques de imagen ni gráfico vacíos: la web no sube
+// archivos (los artículos antiguos que los tengan no los enseñan).
 // «Guardar borrador» lo guarda como borrador; «Publicar», con el estado elegido (un borrador pasa a publicado).
 // Para publicar o programar hacen falta título, entradilla y texto; si está programado, una fecha futura
 // (dd/mm/aaaa · hh:mm). Las reglas son las del servidor (shared/validation/article.js).
@@ -57,6 +59,18 @@ function ExistingArticle({ articleId }) {
       </section>
     );
   }
+  // Oculto por un administrador tras un reporte: el servidor no deja guardarlo (409), así que ni se abre
+  if (data.status === 'hidden') {
+    return (
+      <section className="page article-editor">
+        <RoleNotice role="editor" />
+        <ErrorState
+          error={{ message: 'Un administrador lo ha ocultado tras un reporte: ya no se puede editar ni publicar.' }}
+          title="Este artículo está oculto"
+        />
+      </section>
+    );
+  }
   return <EditorForm article={data} />;
 }
 
@@ -66,12 +80,17 @@ function EditorForm({ article }) {
   const [initial] = useState(() => getInitialValues(article));
   const [form, setForm] = useState(initial);
   const [saveState, setSaveState] = useState(article ? 'saved' : 'new');
+  // Un artículo nuevo sigue en 'new' aunque se escriba: touched dice si ya hay algo que perder
+  const [touched, setTouched] = useState(false);
+  // Con cambios sin guardar, avisa antes de salir de la página o cerrar la pestaña
+  useUnsavedChanges(saveState === 'changed' || (saveState === 'new' && touched));
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(location.state?.notice ?? null); // Aviso al crear (viene de la dirección)
 
   const { editorRef, words, formats, textHandlers, commands } = useRichTextEditor({
     initialHtml: initial.bodyHtml,
     onEdit: () => {
+      setTouched(true);
       setSaveState('changed');
       setNotice(null);
       setErrors((current) => ({ ...current, body: null }));
@@ -79,6 +98,7 @@ function EditorForm({ article }) {
   });
 
   function change(field, value) {
+    setTouched(true);
     setForm((current) => ({ ...current, [field]: value }));
     setSaveState((current) => (current === 'new' ? current : 'changed'));
     setNotice(null);
@@ -196,7 +216,7 @@ function EditorForm({ article }) {
             <RelatedField related={form.related} onChange={(related) => change('related', related)} />
           </div>
 
-          <CoverBox preview={coverPreview(form)} />
+          <CoverBox preview={coverPreview(form)} cover={form.cover} onChange={(cover) => change('cover', cover)} />
         </aside>
       </div>
     </section>

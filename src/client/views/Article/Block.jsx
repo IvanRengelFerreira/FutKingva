@@ -78,13 +78,8 @@ export default function Block({ block, refs }) {
 
     case 'image':
     case 'figure':
-      // Hueco de imagen o gráfico del editor: todavía no se suben archivos, se deja el recuadro con su pie
-      return (
-        <figure className="article__box article__placeholder">
-          <span className="article__placeholder-label">{block.type === 'image' ? 'Imagen' : 'Gráfico'}</span>
-          {block.caption && <figcaption className="article__source">{block.caption}</figcaption>}
-        </figure>
-      );
+      // Huecos de imagen o gráfico de versiones antiguas del editor: sin archivo que enseñar, no se pintan
+      return null;
 
     case 'quote':
       return <blockquote className="article__quote">«{block.text}»</blockquote>;

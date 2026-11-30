@@ -47,6 +47,7 @@ export default function SearchResults() {
             type="search"
             className="search-results__input"
             value={text}
+            maxLength={100}
             onChange={(event) => setText(event.target.value)}
             placeholder="Buscar equipos y jugadores…"
             aria-label="Buscar equipos y jugadores"

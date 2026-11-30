@@ -1,5 +1,5 @@
-// TEMPORAL: cliente mínimo de football-data.org para los botones manuales de sincronización (20 · Administración).
-// La sincronización automática periódica se implementará en otra tarea.
+// Cliente mínimo de football-data.org: lo usan los botones de sincronización de 20 · Administración y la
+// sincronización automática (sync/scheduler.js).
 
 import { AppError } from '../errors/AppError.js';
 
@@ -109,7 +109,7 @@ async function readJson(response) {
  */
 export function createFootballDataClient(token = process.env.FOOTBALL_ORG_API) {
   if (!token) {
-    throw AppError.badGateway('Falta el token FOOTBALL_ORG_API en la configuración del servidor.');
+    throw AppError.notConfigured('Falta el token FOOTBALL_ORG_API en la configuración del servidor.');
   }
 
   let requests = 0;

@@ -19,14 +19,14 @@ function desktopStats(stats, ranks) {
     {
       label: 'Goles',
       value: formatNumber(stats?.goals),
-      detail: stats?.xg != null ? `xG ${formatNumber(stats.xg, 1)}` : null,
+      detail: goalsDetail(stats),
       fill: clampGauge(stats?.goals, 25),
     },
     {
       label: 'Asistencias',
       value: formatNumber(stats?.assists),
       tone: 'gold',
-      detail: formatRank(ranks?.assists),
+      detail: formatRank(ranks?.assists, 'asistencias'),
       fill: clampGauge(stats?.assists, 15),
     },
     {
@@ -48,6 +48,50 @@ function desktopStats(stats, ranks) {
       detail: cardsDetail(stats),
       fill: clampGauge(cards, 10),
     },
+  ];
+}
+
+// «xG 15,5 · 34 tiros a puerta» (lo que haya de los dos)
+function goalsDetail(stats) {
+  const parts = [];
+  if (stats?.xg != null) parts.push(`xG ${formatNumber(stats.xg, 1)}`);
+  if (stats?.shotsOnTarget != null) parts.push(`${formatNumber(stats.shotsOnTarget)} tiros a puerta`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+// Porteros: goles, asistencias y xG casi siempre son 0, así que se enseña lo que sí dice algo de ellos.
+// La BD no tiene paradas ni goles encajados por jugador.
+function goalkeeperStats(stats, ranks) {
+  const cards = totalCards(stats);
+  return [
+    { label: 'Partidos', value: formatNumber(stats?.played), detail: null, fill: clampGauge(stats?.played, 38) },
+    {
+      label: 'Titularidades',
+      value: formatNumber(stats?.starts),
+      detail: null,
+      fill: clampGauge(stats?.starts, 38),
+    },
+    {
+      label: 'Minutos',
+      value: formatNumber(stats?.minutes),
+      detail: null,
+      fill: clampGauge(stats?.minutes, 3420),
+    },
+    {
+      label: 'Precisión pase',
+      value: formatPercent(stats?.passAccuracy),
+      tone: 'win',
+      detail: null,
+      fill: clampGauge(stats?.passAccuracy, 100),
+    },
+    {
+      label: 'Valoración',
+      value: formatNumber(stats?.rating, 1),
+      tone: 'gold',
+      detail: formatRank(ranks?.rating, 'valoración'),
+      fill: clampGauge(stats?.rating, 10),
+    },
+    { label: 'Tarjetas', value: formatNumber(cards), detail: cardsDetail(stats), fill: clampGauge(cards, 10) },
   ];
 }
 
@@ -92,7 +136,9 @@ export default function PlayerStats({ player, season, stats, ranks, isMobile }) 
     );
   }
 
-  const items = isMobile ? mobileStats(stats) : desktopStats(stats, ranks);
+  const isGoalkeeper = player.positionGroup === 'GOALKEEPER';
+  const desktopItems = isGoalkeeper ? goalkeeperStats(stats, ranks) : desktopStats(stats, ranks);
+  const items = isMobile ? (isGoalkeeper ? goalkeeperStats(stats, ranks) : mobileStats(stats)) : desktopItems;
 
   return (
     <ul className="player-stats" aria-label="Indicadores de la temporada">

@@ -32,7 +32,7 @@
   /* Jerarquía tipográfica de lectura */
   --text-primary: #f3f6f4;
   --text-secondary: #9cb4a8;
-  --text-tertiary: #647f72;
+  --text-tertiary: #7e958a; /* 4,5:1 también sobre hover (WCAG AA) */
 
   /* Telemetría semántica */
   --status-win: #3ddc97; /* Esmeralda primario de telemetría positiva */
@@ -8500,7 +8500,7 @@ a.home-star:hover {
 
 .ideal-team-summary__item {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
 }
 
 .ideal-team-summary__value {

@@ -47,12 +47,17 @@ export function onConnectionChange(handler) {
   const current = getSocket();
   if (!current) return () => {};
   const up = () => handler(true);
-  const down = () => handler(false);
+  // Segundo argumento: el motivo del corte. 'io client disconnect' = lo cortó la propia web (reconnect() al
+  // cambiar de sesión), no se perdió la conexión
+  const down = (reason) => handler(false, typeof reason === 'string' ? reason : 'connect_error');
   current.on('connect', up);
   current.on('disconnect', down);
+  // Si no llega a conectar nunca (servidor apagado al abrir la web) no hay «disconnect», pero sí este
+  current.on('connect_error', down);
   return () => {
     current.off('connect', up);
     current.off('disconnect', down);
+    current.off('connect_error', down);
   };
 }
 

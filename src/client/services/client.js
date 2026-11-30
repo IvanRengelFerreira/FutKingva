@@ -27,6 +27,19 @@ export class ApiError extends Error {
 const BASE_URL = '/api';
 
 const CONNECTION_MESSAGE = 'No se ha podido conectar con el servidor. Inténtalo de nuevo en un momento.';
+const TOO_LONG_MESSAGE = 'La petición es demasiado larga. Prueba con un texto más corto.';
+
+// La sesión se ha cerrado en el servidor (caducada, cuenta bloqueada o borrada por un admin): SessionContext
+// lo registra para dejar de mostrar al usuario como conectado sin esperar a que recargue la página
+let unauthorizedHandler = null;
+
+/** Lo llama SessionProvider: handler() se ejecuta cada vez que la API responde 401 UNAUTHORIZED */
+export function onUnauthorized(handler) {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) unauthorizedHandler = null;
+  };
+}
 
 /** Monta la dirección: '/standings' + { season: 2026 } → '/api/standings?season=2026' (sin vacíos) */
 function buildUrl(path, query) {
@@ -82,7 +95,12 @@ export async function apiFetch(path, { method = 'GET', query, body, signal } = {
   if (!response.ok) {
     const error = data?.error;
     if (error?.code) {
+      if (error.code === 'UNAUTHORIZED') unauthorizedHandler?.();
       throw new ApiError(response.status, error.code, error.message, error.fields);
+    }
+    // Dirección o cabeceras demasiado largas (p. ej. una búsqueda de miles de caracteres): Node responde sin JSON
+    if (response.status === 414 || response.status === 431) {
+      throw new ApiError(response.status, 'REQUEST_TOO_LONG', TOO_LONG_MESSAGE);
     }
     // Respuesta sin el formato común (p. ej. el servidor está apagado y responde el proxy de Vite)
     throw new ApiError(

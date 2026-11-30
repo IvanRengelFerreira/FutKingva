@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import RoleNotice from '../../components/RoleNotice/RoleNotice.jsx';
 import Button from '../../components/Button/Button.jsx';
 import StatCard from '../../components/StatCard/StatCard.jsx';
@@ -33,6 +33,7 @@ const STATUS_FILTER = [
   { value: 'published', label: 'Publicado' },
   { value: 'scheduled', label: 'Programado' },
   { value: 'draft', label: 'Borrador' },
+  { value: 'hidden', label: 'Oculto' },
 ];
 
 export default function EditorDashboard() {
@@ -69,13 +70,18 @@ export default function EditorDashboard() {
     setPage(1);
   }
 
+  const removing = useRef(false);
+
   function changeStatus(event) {
     setStatus(event.target.value);
     setPage(1);
   }
 
   async function remove(article) {
+    // Un segundo clic mientras se borra no lanza otro DELETE (daría «No existe ese artículo»)
+    if (removing.current) return;
     if (!window.confirm(`¿Eliminar «${article.title}»? No se puede deshacer.`)) return;
+    removing.current = true;
     try {
       await deleteArticle(article.id);
       setMessage({ text: `Artículo eliminado: «${article.title}».` });
@@ -84,6 +90,8 @@ export default function EditorDashboard() {
       else reload();
     } catch (deleteError) {
       setMessage({ text: deleteError.message, error: true });
+    } finally {
+      removing.current = false;
     }
   }
 
@@ -186,6 +194,7 @@ export default function EditorDashboard() {
             {/* Escritorio: tabla */}
             <div className="editor-dashboard__table">
               <table>
+                <caption className="visually-hidden">Tus artículos</caption>
                 <thead>
                   <tr>
                     <th scope="col">Título</th>

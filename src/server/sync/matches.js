@@ -1,5 +1,5 @@
-// TEMPORAL: sincronización manual de partidos y recálculo de clasificación con football-data.org.
-// La sincronización automática periódica se implementará en otra tarea.
+// Sincronización de partidos con football-data.org y recálculo de la clasificación: manual (20 · Administración)
+// y automática (sync/scheduler.js).
 
 import { prisma } from '../db.js';
 import {

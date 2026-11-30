@@ -1,5 +1,7 @@
-// TEMPORAL: sincronización manual de goleadores (player_season_stats) con football-data.org.
-// La sincronización automática periódica se implementará en otra tarea.
+// Sincronización de goleadores (player_season_stats) con football-data.org: manual (20 · Administración) y
+// automática (sync/scheduler.js).
+// Ojo: el «playedMatches» de football-data a veces cuenta un partido de más (Yamal 14 con el Barça en 13).
+// Por eso los partidos jugados nunca pasan de los que lleva su equipo en la clasificación.
 
 import { prisma } from '../db.js';
 import {
@@ -55,7 +57,7 @@ function buildUpdateForExisting(existing, incoming) {
 
 const statKey = (playerId, teamId) => `${playerId}:${teamId}`;
 
-function resolveScorerEntries(apiScorers, playerByFdId, teamByFdId) {
+function resolveScorerEntries(apiScorers, playerByFdId, teamByFdId, teamPlayed) {
   const matched = new Map();
   let skipped = 0;
 
@@ -74,7 +76,7 @@ function resolveScorerEntries(apiScorers, playerByFdId, teamByFdId) {
     matched.set(key, {
       player_id: playerId,
       team_id: teamId,
-      played: nonNegativeInt(entry.playedMatches),
+      played: Math.min(nonNegativeInt(entry.playedMatches), teamPlayed.get(teamId) ?? Infinity),
       goals,
       assists: nonNegativeInt(entry.assists),
       penalties: Math.min(nonNegativeInt(entry.penalties), goals),
@@ -101,6 +103,15 @@ async function loadIdMaps(apiScorers) {
     playerByFdId: new Map(players.map((p) => [p.fd_id, p.id])),
     teamByFdId: new Map(teams.map((t) => [t.fd_id, t.id])),
   };
+}
+
+// Partidos jugados por cada equipo en la temporada (Map team_id → PJ de la clasificación)
+async function loadTeamPlayed(seasonId) {
+  const rows = await prisma.standings.findMany({
+    where: { season_id: seasonId },
+    select: { team_id: true, played: true },
+  });
+  return new Map(rows.map((row) => [row.team_id, row.played]));
 }
 
 function partitionStats(seasonId, entries, existingByKey) {
@@ -157,7 +168,8 @@ export async function syncScorers(season, api = createFootballDataClient()) {
   const apiScorers = Array.isArray(payload?.scorers) ? payload.scorers : [];
 
   const { playerByFdId, teamByFdId } = await loadIdMaps(apiScorers);
-  const { entries, skipped } = resolveScorerEntries(apiScorers, playerByFdId, teamByFdId);
+  const teamPlayed = await loadTeamPlayed(season.id);
+  const { entries, skipped } = resolveScorerEntries(apiScorers, playerByFdId, teamByFdId, teamPlayed);
 
   const existingRows = entries.length
     ? await prisma.player_season_stats.findMany({

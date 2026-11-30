@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import './StandingsTable.css';
 import Crest from '../Crest/Crest.jsx';
 import FormGuide from '../FormGuide/FormGuide.jsx';
-import { STANDINGS_ZONES, getStandingsZone } from './zones.js';
+import { getStandingsZone, standingsZones } from './zones.js';
 
 // Tabla de clasificación de una liga, con el líder en oro.
 // Dos formas:
@@ -21,6 +21,7 @@ import { STANDINGS_ZONES, getStandingsZone } from './zones.js';
 //   <StandingsTable standings={table} highlightTeamId={team.id} />          → resalta una fila (ficha de equipo)
 //   <StandingsTable standings={table} caption="Clasificación de la Premier League" />
 //   <StandingsTable standings={table} legendExtra={<span>Actualizada hace 5 min</span>} />   → junto a la leyenda
+//   <StandingsTable standings={table} seasonYear={2018} />  → zonas de esa temporada (sin Conference antes de 2021)
 export default function StandingsTable({
   standings,
   variant = 'full',
@@ -29,6 +30,7 @@ export default function StandingsTable({
   showLegend = variant === 'full',
   caption = 'Clasificación de LaLiga',
   legendExtra,
+  seasonYear,
   className = '',
 }) {
   const full = variant === 'full';
@@ -42,7 +44,13 @@ export default function StandingsTable({
           <StandingsHead full={full} />
           <tbody>
             {rows.map((row) => (
-              <StandingsRow key={row.teamId} row={row} full={full} highlighted={row.teamId === highlightTeamId} />
+              <StandingsRow
+                key={row.teamId}
+                row={row}
+                full={full}
+                seasonYear={seasonYear}
+                highlighted={row.teamId === highlightTeamId}
+              />
             ))}
           </tbody>
         </table>
@@ -51,7 +59,7 @@ export default function StandingsTable({
       {showLegend && (
         <div className="standings-table__footer">
           <ul className="standings-table__legend" aria-label="Zonas de la clasificación">
-            {STANDINGS_ZONES.map((zone) => (
+            {standingsZones(seasonYear).map((zone) => (
               <li key={zone.id} className={`standings-table__legend-item standings-table__legend-item--${zone.id}`}>
                 {zone.label}
               </li>
@@ -125,10 +133,10 @@ function StandingsHead({ full }) {
 }
 
 // Fila de un equipo; `highlighted` la resalta (p. ej. el equipo de la ficha que se está viendo).
-function StandingsRow({ row, full, highlighted }) {
+function StandingsRow({ row, full, seasonYear, highlighted }) {
   const { team } = row;
   const leader = row.position === 1;
-  const zone = full ? getStandingsZone(row.position) : undefined;
+  const zone = full ? getStandingsZone(row.position, seasonYear) : undefined;
   const rowClasses = [
     'standings-table__row',
     leader && 'standings-table__row--leader',

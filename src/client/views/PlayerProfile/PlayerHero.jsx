@@ -34,7 +34,7 @@ export default function PlayerHero({ player, team, stats, ranks, isMobile }) {
   ).filter(Boolean);
 
   const rating = stats?.rating ?? null;
-  const ratingRank = formatRank(ranks?.rating);
+  const ratingRank = formatRank(ranks?.rating, 'valoración');
   const followLabel = followButtonLabel(following, isMobile);
   const star = (
     <span className="player-hero__star" aria-hidden="true">

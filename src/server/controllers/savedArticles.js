@@ -1,5 +1,5 @@
 // Artículos guardados por el usuario de la sesión (botón «Guardar» de 09 · Artículo). Responsable: Carlota.
-//   GET    /api/me/saved-articles       → ids de los artículos guardados (los más recientes primero)
+//   GET    /api/me/saved-articles       → tarjetas de los artículos guardados, los más recientes primero (12 · Mi perfil)
 //   PUT    /api/me/saved-articles/:id   → guardar (204; si ya estaba guardado, no pasa nada)
 //   DELETE /api/me/saved-articles/:id   → quitar (204; si no estaba guardado, no pasa nada)
 // Solo se pueden guardar artículos publicados.
@@ -7,6 +7,7 @@
 import { prisma } from '../db.js';
 import { AppError } from '../errors/AppError.js';
 import { readId } from '../utils/params.js';
+import { publishedCards } from './articles.js';
 
 /** GET /api/me/saved-articles */
 export async function list(req, res) {
@@ -15,7 +16,8 @@ export async function list(req, res) {
     orderBy: { created_at: 'desc' },
     select: { article_id: true },
   });
-  res.json({ items: rows.map((row) => row.article_id) });
+  // Un guardado que luego se pasó a borrador no sale (publishedCards solo devuelve publicados)
+  res.json({ items: await publishedCards(rows.map((row) => row.article_id)) });
 }
 
 /** PUT /api/me/saved-articles/:id */

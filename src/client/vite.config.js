@@ -73,13 +73,21 @@ function insideKeyframesOrFontFace(node) {
 // Plugin PostCSS que aísla cada hoja CSS bajo su diseño correspondiente:
 //  - src/client/themes/<id>/... → [data-theme="<id>"]
 //  - resto de hojas CSS del cliente → [data-theme="classic"]
-//  - ThemeSwitcher.css queda compartido porque se adapta mediante las variables CSS del tema activo.
+//  - Las hojas de SHARED_STYLES quedan compartidas porque se adaptan con las variables CSS del tema activo.
+const SHARED_STYLES = [
+  '/ThemeSwitcher.css',
+  '/styles/shared.css', // Lo añadido al validar la app (29/11/2026)
+  '/Layout/Layout.css',
+  '/ConnectionBanner/ConnectionBanner.css',
+  '/GlobalNotice/GlobalNotice.css',
+];
+
 function themeScopePostcssPlugin() {
   return {
     postcssPlugin: 'futkingva-theme-scope',
     Once(root, { result }) {
       const file = (result.opts.from ?? '').replace(/\\/g, '/');
-      if (!file || file.endsWith('/ThemeSwitcher.css')) return;
+      if (!file || SHARED_STYLES.some((shared) => file.endsWith(shared))) return;
 
       const match = file.match(/\/themes\/(broadcast|editorial|scouting)\//);
       const themeId = match ? match[1] : 'classic';

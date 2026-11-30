@@ -3,6 +3,7 @@ import { useSession } from './SessionContext.jsx';
 import { getNotifications, markNotificationsRead } from '../services/notifications.js';
 import { isConnected, onConnectionChange, onEvent, reconnect } from '../services/realtime.js';
 import { timeAgo } from '../services/format.js';
+import { showNotice } from '../services/notice.js';
 
 // Avisos del usuario (RF9): campana de la navbar, menú móvil y Mi perfil.
 // Con sesión se cargan del servidor (GET /api/me/notifications) y los nuevos llegan en directo
@@ -34,10 +35,11 @@ export function NotificationsProvider({ children }) {
   const [olderUnread, setOlderUnread] = useState(0);
   const [connected, setConnected] = useState(isConnected);
 
-  // Cada inicio o cierre de sesión cambia el objeto user: se vacía la lista en este mismo render
-  const [lastUser, setLastUser] = useState(user);
-  if (lastUser !== user) {
-    setLastUser(user);
+  // Cada inicio o cierre de sesión cambia de usuario: se vacía la lista en este mismo render.
+  // Se compara el id (no el objeto): editar el perfil crea otro objeto user y no debe vaciar la campana.
+  const [lastUserId, setLastUserId] = useState(userId);
+  if (lastUserId !== userId) {
+    setLastUserId(userId);
     setItems([]);
     setOlderUnread(0);
   }
@@ -61,8 +63,8 @@ export function NotificationsProvider({ children }) {
           setOlderUnread(Math.max(0, data.unreadCount - data.items.filter((item) => item.unread).length));
         })
         .catch((error) => {
-          if (controller.signal.aborted) return;
-          console.warn('[avisos] No se han podido cargar los avisos:', error.message);
+          if (controller.signal.aborted || error.status === 401) return;
+          showNotice(`No se han podido cargar tus avisos: ${error.message}`);
         });
     load();
 
@@ -80,7 +82,12 @@ export function NotificationsProvider({ children }) {
 
   useEffect(() => onConnectionChange(setConnected), []);
 
-  // La hora relativa («hace 5 min») se calcula al pintar, para que no se quede vieja
+  // La hora relativa («hace 5 min») se calcula al pintar; cada minuto se vuelve a pintar para que no se quede vieja
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setMinute((n) => n + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const notifications = items.map((item) => ({ ...item, time: timeAgo(item.createdAt) }));
   const unreadCount = olderUnread + notifications.filter((n) => n.unread).length;
 
@@ -88,7 +95,7 @@ export function NotificationsProvider({ children }) {
     setItems((list) => list.map((n) => ({ ...n, unread: false })));
     setOlderUnread(0);
     markNotificationsRead().catch((error) => {
-      console.warn('[avisos] No se han podido marcar como leídos en el servidor:', error.message);
+      if (error.status !== 401) showNotice(`No se han podido marcar los avisos como leídos: ${error.message}`);
     });
   }
 

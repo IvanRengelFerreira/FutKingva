@@ -97,6 +97,9 @@ Formato común: `{ "error": { "code", "message", "fields"? } }`. `message` va **
 | Ya existe o choca               | `AppError.conflict('…', fields)`                | 409 `CONFLICT`            |
 | La API externa falla            | `AppError.badGateway('…')`                      | 502 `BAD_GATEWAY`         |
 | BD caída                        | (automático)                                    | 503 `SERVICE_UNAVAILABLE` |
+| Falta configuración (token)     | `AppError.notConfigured('…')`                   | 503 `NOT_CONFIGURED`      |
+
+Las cuentas de demostración (`src/shared/demoAccounts.js`) no se pueden editar, bloquear ni borrar: 409 `CONFLICT`.
 
 `fields` son los errores de cada campo del formulario. El front los pinta junto al campo con `FieldError`.
 

@@ -6,32 +6,45 @@ import compareIcon from '../../assets/icon-compare-info.svg';
 import pitchIcon from '../../assets/icon-pitch-win.svg';
 import bellIcon from '../../assets/icon-bell-live.svg';
 import dbIcon from '../../assets/icon-db.svg';
+import { useApi } from '../../services/useApi.js';
+import { getStandings } from '../../services/standings.js';
+import { listTeams } from '../../services/teams.js';
+import { listPlayers } from '../../services/players.js';
 import './About.css';
 
 // 15 · Sobre nosotros: qué es FutKingva, qué ofrece, quién lo hace y de dónde salen los datos.
-// Se llega desde el pie y el menú móvil. Textos y cifras de Figma (son de presentación, no están en mockData.js).
+// Se llega desde el pie y el menú móvil. Textos de Figma; las cifras salen de la API (temporadas de LaLiga
+// en la BD, equipos de la temporada actual y todos los jugadores), no las de presentación del mockup.
 // Las tarjetas de «Qué ofrecemos» llevan a su página (menos «Avisos en directo», que no tiene página propia).
 // Diseño: Figma › Mockups › 15 · Sobre nosotros
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=59-994
 
-const FIGURES = [
-  { value: '5', label: 'Ligas' },
-  { value: '96', label: 'Equipos' },
-  { value: '2.400+', label: 'Jugadores' },
-];
+const MISSING = '—';
+
+// Cifras reales de la BD; mientras cargan (o si fallan) salen «—»
+async function loadFigures(signal) {
+  const [standings, teams, players] = await Promise.all([
+    getStandings(undefined, { signal }),
+    listTeams({ limit: 1 }, { signal }),
+    listPlayers({ scope: 'all', limit: 1 }, { signal }),
+  ]);
+  return { seasons: standings.seasons.length, teams: teams.total, players: players.total };
+}
+
+const formatFigure = (value) => (value == null ? MISSING : value.toLocaleString('es-ES', { useGrouping: 'always' }));
 
 // tone: color del cuadrado del icono (oro, azul, verde y rojo, como en Figma)
 const FEATURES = [
   {
     title: 'Estadísticas al día',
-    text: 'Equipos, jugadores, clasificaciones y árbitros de las cinco grandes ligas, actualizados de forma automática. En esta primera versión, con los datos de LaLiga.',
+    text: 'Equipos, jugadores, clasificaciones y árbitros, actualizados de forma automática. En esta primera versión, con los datos de LaLiga desde 2012/13.',
     icon: chartIcon,
     tone: 'gold',
     to: '/clasificaciones',
   },
   {
     title: 'Comparador de jugadores',
-    text: 'Pon a dos o más jugadores frente a frente y guarda tus comparativas.',
+    text: 'Pon de dos a cuatro jugadores frente a frente y guarda tus comparativas.',
     icon: compareIcon,
     tone: 'info',
     to: '/comparador',
@@ -59,6 +72,12 @@ const TEAM = [
 
 export default function About() {
   const { assets } = useTheme();
+  const { data } = useApi((signal) => loadFigures(signal), []);
+  const figures = [
+    { value: formatFigure(data?.seasons), label: 'Temporadas de LaLiga' },
+    { value: formatFigure(data?.teams), label: 'Equipos' },
+    { value: formatFigure(data?.players), label: 'Jugadores' },
+  ];
 
   return (
     <section className="page about">
@@ -72,7 +91,7 @@ export default function About() {
             que cada aficionado los consulte, los compare y los guarde a su manera.
           </p>
           <dl className="about__figures">
-            {FIGURES.map((figure) => (
+            {figures.map((figure) => (
               <div key={figure.label} className="about__figure">
                 <dt className="about__figure-label">{figure.label}</dt>
                 <dd className="about__figure-value">{figure.value}</dd>

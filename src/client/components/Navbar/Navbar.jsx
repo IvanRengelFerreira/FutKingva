@@ -12,6 +12,9 @@ import searchIcon from '../../assets/icon-search.svg';
 import searchIconLight from '../../assets/icon-search-light.svg';
 import menuIcon from '../../assets/icon-menu.svg';
 
+// Tope del buscador: una búsqueda enorme no tiene sentido y la dirección dejaría de caber (431)
+const SEARCH_MAX_LENGTH = 100;
+
 // Enlaces del menú principal: los mismos que en el MobileMenu (ver navigation.js).
 const LINKS = [...MAIN_LINKS, ...MY_ZONE_LINKS];
 
@@ -42,7 +45,8 @@ export default function Navbar() {
   function handleSearch(e) {
     e.preventDefault();
     const query = e.currentTarget.elements.q.value.trim();
-    if (query) navigate(`/buscar?q=${encodeURIComponent(query)}`);
+    // Sin texto, a la página de Búsqueda (explica qué se puede buscar) en vez de no hacer nada
+    navigate(query ? `/buscar?q=${encodeURIComponent(query)}` : '/buscar');
   }
 
   return (
@@ -96,6 +100,7 @@ export default function Navbar() {
             key={searchedText}
             type="search"
             name="q"
+            maxLength={SEARCH_MAX_LENGTH}
             defaultValue={searchedText}
             placeholder="Buscar…"
             aria-label="Buscar equipos y jugadores"

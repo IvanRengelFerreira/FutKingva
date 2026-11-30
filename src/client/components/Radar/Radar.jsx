@@ -11,6 +11,9 @@ function pointAt(index, count, distance) {
   return [CENTER + distance * Math.cos(angle), CENTER + distance * Math.sin(angle)];
 }
 
+// Lo que lee un lector de pantalla para cada eje (un dato que falta no es un cero)
+const axisValueLabel = (value) => (value == null ? 'sin dato' : value.toLocaleString('es-ES'));
+
 const toPoints = (points) => points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
 export default function Radar({ axes, series, label, className = '' }) {
@@ -35,7 +38,7 @@ export default function Radar({ axes, series, label, className = '' }) {
     label,
     ...series.map(
       (player) =>
-        `${player.name}: ${axes.map((axis) => `${axis.label} ${(player.values[axis.id] ?? 0).toLocaleString('es-ES')}`).join(', ')}`,
+        `${player.name}: ${axes.map((axis) => `${axis.label} ${axisValueLabel(player.values[axis.id])}`).join(', ')}`,
     ),
   ]
     .filter(Boolean)

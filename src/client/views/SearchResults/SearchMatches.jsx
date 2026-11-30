@@ -16,7 +16,8 @@ const ALL_TEAMS = 100; // Máximo de la API: caben todos los equipos de LaLiga, 
 export default function SearchMatches({ query }) {
   const [tab, setTab] = useState('all');
   const teams = useApi((signal) => listTeams({ q: query, limit: ALL_TEAMS }, { signal }), [query]);
-  const players = useTeamsResults({ tab: 'players', search: query, sort: 'rating' });
+  // Jugadores de cualquier temporada: «griezmann» u «odegaard» también salen aunque ya no estén en LaLiga
+  const players = useTeamsResults({ tab: 'players', search: query, sort: 'rating', scope: 'all' });
   const playersTotal = useLastTotal(players.data);
 
   if (teams.loading || (players.loading && playersTotal === null)) return <LoadingState label="Buscando…" />;
@@ -64,6 +65,12 @@ export default function SearchMatches({ query }) {
 
           {showTeams && <TeamResults teams={teams.data.items} query={query} />}
           {showPlayers && <PlayerResults results={players} query={query} />}
+          {/* Pestaña con 0 resultados (p. ej. «Equipos (0)» buscando un jugador): se dice, no se deja en blanco */}
+          {!showTeams && !showPlayers && (
+            <p className="search-results__empty-tab">
+              No hay {tab === 'teams' ? 'equipos' : 'jugadores'} que coincidan con «{query}».
+            </p>
+          )}
         </>
       )}
     </>

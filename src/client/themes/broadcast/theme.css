@@ -32,7 +32,7 @@
   /* Jerarquía de texto de alto contraste */
   --text-primary: #f2f6f9; /* Blanco hielo limpio de marcador */
   --text-secondary: #9db0be; /* Gris pizarra claro para apoyo */
-  --text-tertiary: #647887; /* Metadatos técnicos y cabeceras */
+  --text-tertiary: #80909d; /* Metadatos técnicos y cabeceras (4,5:1 también sobre hover: WCAG AA) */
 
   /* Estados semánticos de marcador */
   --status-win: #2ce59b; /* Victoria, subida, valor positivo */
@@ -8753,7 +8753,7 @@ a.home-star:hover {
 
 .ideal-team-summary__item {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
 }
 
 .ideal-team-summary__value {

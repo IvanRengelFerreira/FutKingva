@@ -23,9 +23,16 @@ function updateLive(data, match) {
 
 function finishMatch(data, match, simulated) {
   const liveMatches = withoutMatch(data.liveMatches, match.id);
+  // Puede llegar sin haber pasado por «en juego» (la sincronización salta de programado a terminado)
+  const upcomingMatches = withoutMatch(data.upcomingMatches, match.id);
   // Un partido simulado nunca es un resultado: solo deja de estar en juego
-  if (simulated) return { ...data, liveMatches };
-  return { ...data, liveMatches, latestResults: [match, ...withoutMatch(data.latestResults, match.id)] };
+  if (simulated) return { ...data, liveMatches, upcomingMatches };
+  return {
+    ...data,
+    liveMatches,
+    upcomingMatches,
+    latestResults: [match, ...withoutMatch(data.latestResults, match.id)],
+  };
 }
 
 function removeMatch(data, matchId) {
@@ -33,6 +40,7 @@ function removeMatch(data, matchId) {
     ...data,
     liveMatches: withoutMatch(data.liveMatches, matchId),
     latestResults: withoutMatch(data.latestResults, matchId),
+    upcomingMatches: withoutMatch(data.upcomingMatches, matchId),
   };
 }
 

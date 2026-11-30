@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import ErrorState from '../../components/ErrorState/ErrorState.jsx';
 import FieldError from '../../components/FieldError/FieldError.jsx';
 import LoadingState from '../../components/LoadingState/LoadingState.jsx';
@@ -11,7 +12,10 @@ import { validateReportAction } from '../../../shared/validation/admin.js';
 import AdminIcon from './AdminIcons.jsx';
 import { useAdminAction } from './useAdminAction.js';
 
-// Pestaña «Moderación»: reportes pendientes con Aprobar (se mantiene sin cambios) y Eliminar (pasa a borrador).
+// Pestaña «Moderación»: reportes pendientes con «Descartar» (el reporte no procede: el artículo sigue igual) y
+// «Aceptar y ocultar» (tras confirmar: el artículo deja de verse salvo para su autor y los administradores, el
+// autor ya no puede volver a publicarlo y los demás reportes pendientes del mismo artículo se cierran). El título
+// enlaza al artículo para leerlo antes de decidir. Los reportes los crean los usuarios con «Reportar este artículo» en 09 · Artículo.
 // Diseño: Figma › Mockups › 20 · Panel de administración › Estado «Moderación»
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=64-1365
 const REPORTS_PER_PAGE = 20;
@@ -32,6 +36,17 @@ function TypeTag({ type }) {
   );
 }
 
+// Título del artículo reportado, con enlace para leerlo (un administrador también ve los ocultos)
+function ReportTitle({ report }) {
+  if (!report.content) return '—';
+  if (report.articleId == null) return report.content;
+  return (
+    <Link className="admin-report__link" to={`/analisis/${report.articleId}`}>
+      {report.content}
+    </Link>
+  );
+}
+
 function ReportActions({ report, disabled, onResolve }) {
   return (
     <div className="admin-actions">
@@ -42,7 +57,7 @@ function ReportActions({ report, disabled, onResolve }) {
         onClick={() => onResolve(report, 'dismiss')}
       >
         <AdminIcon name="check" />
-        <span className="admin-action__text">Aprobar</span>
+        <span className="admin-action__text">Descartar</span>
       </button>
       <button
         type="button"
@@ -51,7 +66,7 @@ function ReportActions({ report, disabled, onResolve }) {
         onClick={() => onResolve(report, 'remove')}
       >
         <AdminIcon name="trash" />
-        <span className="admin-action__text">Eliminar</span>
+        <span className="admin-action__text">Aceptar y ocultar</span>
       </button>
     </div>
   );
@@ -67,6 +82,7 @@ function ReportsList({ reports, sending, onResolve }) {
       {/* Escritorio: tabla */}
       <div className="admin-table admin-reports__desktop">
         <table>
+          <caption className="visually-hidden">Reportes pendientes de moderación</caption>
           <thead>
             <tr>
               <th scope="col">Contenido</th>
@@ -87,7 +103,7 @@ function ReportsList({ reports, sending, onResolve }) {
                     <span className="admin-report__flag">
                       <AdminIcon name="flag" size={16} />
                     </span>
-                    {report.content ?? '—'}
+                    <ReportTitle report={report} />
                   </span>
                 </td>
                 <td>
@@ -116,7 +132,9 @@ function ReportsList({ reports, sending, onResolve }) {
               <TypeTag type={report.type} />
               <span className="admin-report__date">{report.createdAt ? shortDate(report.createdAt) : '—'}</span>
             </div>
-            <p className="admin-report__title">{report.content ?? '—'}</p>
+            <p className="admin-report__title">
+              <ReportTitle report={report} />
+            </p>
             <p className="admin-report__meta">
               {report.reason ?? '—'} · {report.author ?? '—'}
             </p>
@@ -147,10 +165,18 @@ export default function ReportsPanel({ onStatsChange }) {
 
   function resolveReport(report, action) {
     const content = report.content ?? 'contenido';
+    if (
+      action === 'remove' &&
+      !window.confirm(
+        `¿Aceptar el reporte y ocultar «${content}»? Solo lo verán su autor y los administradores, y el autor no podrá volver a publicarlo.`,
+      )
+    ) {
+      return;
+    }
     const successMessage =
       action === 'dismiss'
         ? `Reporte descartado: «${content}» se mantiene sin cambios.`
-        : `Artículo retirado a borrador: «${content}».`;
+        : `Reporte aceptado: «${content}» queda oculto.`;
 
     runAction(() => resolveAdminReport(report.id, action), {
       errors: validateReportAction({ action }),
@@ -171,7 +197,7 @@ export default function ReportsPanel({ onStatsChange }) {
         {statusMessage}
       </p>
 
-      {loading ? (
+      {loading && !data ? (
         <LoadingState label="Cargando reportes…" />
       ) : error ? (
         <ErrorState error={error} title="No se han podido cargar los reportes" onRetry={reload} />

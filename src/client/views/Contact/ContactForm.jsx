@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSession } from '../../context/SessionContext.jsx';
 import TextField from '../../components/TextField/TextField.jsx';
 import Select from '../../components/Select/Select.jsx';
 import Checkbox from '../../components/Checkbox/Checkbox.jsx';
@@ -19,7 +20,15 @@ import sendIcon from '../../assets/icon-send.svg';
 const EMPTY_FORM = { name: '', email: '', subject: '', message: '', accepted: false };
 
 export default function ContactForm({ sent, onSent, onChange }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+  const { user } = useSession();
+  // Con sesión, nombre y correo ya vienen puestos (se pueden cambiar)
+  const [form, setForm] = useState(() => (user ? { ...EMPTY_FORM, name: user.name, email: user.email } : EMPTY_FORM));
+  // Al recargar la página, la sesión llega después del primer render: se rellenan si siguen vacíos
+  const [filledFor, setFilledFor] = useState(user?.id ?? null);
+  if (user && filledFor !== user.id) {
+    setFilledFor(user.id);
+    setForm((current) => ({ ...current, name: current.name || user.name, email: current.email || user.email }));
+  }
   const { submitted, sending, serverFields, message, clearServerError, submit } = useFormSubmit();
 
   const errors = validateContact(form);
@@ -88,6 +97,7 @@ export default function ContactForm({ sent, onSent, onChange }) {
       >
         Acepto la política de privacidad
       </Checkbox>
+      <p className="contact__privacy">Tu nombre y tu correo solo se usan para responderte.</p>
 
       <FieldError>{message}</FieldError>
       <div className="contact__actions">

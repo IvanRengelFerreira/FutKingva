@@ -18,8 +18,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  /* 44 × 44 px de área táctil; el margen negativo deja la campana de 28 px donde estaba */
+  width: 44px;
+  height: 44px;
+  margin: -8px;
   flex-shrink: 0;
   padding: 0;
   border: none;

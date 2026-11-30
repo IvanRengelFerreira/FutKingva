@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import StandingsTable from '../../components/StandingsTable/StandingsTable.jsx';
 import Select from '../../components/Select/Select.jsx';
 import LoadingState from '../../components/LoadingState/LoadingState.jsx';
@@ -6,13 +7,16 @@ import ErrorState from '../../components/ErrorState/ErrorState.jsx';
 import { useApi } from '../../services/useApi.js';
 import { getStandings } from '../../services/standings.js';
 import { timeAgo } from '../../services/format.js';
+import { onEvent } from '../../services/realtime.js';
+import { isSeasonError } from '../../utils/season.js';
 import clockIcon from '../../assets/icon-clock.svg';
 import './Standings.css';
 
 // 05 · Clasificaciones (RF6): tabla de LaLiga con zonas de color, forma y leyenda.
 // Los chips cambian de liga; solo hay datos de LaLiga, así que las demás enseñan un aviso de «Próximamente».
-// Datos de la API (GET /api/standings): la temporada se elige en el desplegable (todas las de la BD).
-// «Total» se queda fijo: no se separan los partidos de casa y fuera.
+// Datos de la API (GET /api/standings): la temporada se elige en el desplegable (todas las de la BD) y va en la
+// dirección (?season=2018): se puede recargar o compartir, y la ficha de equipo de una temporada pasada enlaza aquí.
+// La actual se actualiza sola: el servidor sincroniza los partidos cada pocos minutos (sync/scheduler.js).
 // Diseño: Figma › Mockups › 05 · Clasificaciones
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=48-288
 
@@ -31,11 +35,17 @@ const DEFAULT_LEAGUE = 'laliga';
 export default function Standings() {
   const [league, setLeague] = useState(DEFAULT_LEAGUE);
   const current = LEAGUES.find((item) => item.id === league);
-  // undefined = la temporada actual (la elige el servidor)
-  const [season, setSeason] = useState();
+  // Sin ?season = la temporada actual (la elige el servidor)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const season = searchParams.get('season') || undefined;
+  const setSeason = (year) => setSearchParams({ season: year }, { replace: true });
   const { data, error, loading, reload } = useApi((signal) => getStandings(season, { signal }), [season]);
   const info = data?.season;
   const matchday = info?.matchday;
+
+  // En directo: si la sincronización cambia la clasificación de la temporada que se está viendo, se vuelve a pedir
+  const seasonId = info?.id;
+  useEffect(() => onEvent('standings:update', (event) => event.seasonId === seasonId && reload()), [seasonId, reload]);
 
   return (
     <section className="page standings">
@@ -51,7 +61,6 @@ export default function Standings() {
                 <span className="standings__mobile">
                   {info.label}
                   {matchday ? ` · Jornada ${matchday}` : ''}
-                  {info.isCurrent ? ' en juego' : ''}
                 </span>
               </>
             ) : (
@@ -66,7 +75,7 @@ export default function Standings() {
         {info?.isCurrent && matchday && (
           <p className="standings__live">
             <span className="standings__live-dot" aria-hidden="true" />
-            Jornada {matchday} en juego · se actualiza en directo
+            Jornada {matchday} · se actualiza automáticamente
           </p>
         )}
       </header>
@@ -88,13 +97,6 @@ export default function Standings() {
             value={info?.year ?? ''}
             onChange={(e) => setSeason(Number(e.target.value))}
             disabled={!data}
-          />
-          <Select
-            className="standings__filter standings__filter--venue"
-            size="sm"
-            label="Partidos"
-            hideLabel
-            options={[{ value: 'total', label: 'Total' }]}
           />
         </div>
       </div>
@@ -146,7 +148,18 @@ function ComingSoon({ leagueName, onBack }) {
 
 // Tabla de LaLiga: cargando, error, sin datos o la clasificación de la temporada elegida
 function LaLigaTable({ data, error, loading, reload }) {
-  if (loading) return <LoadingState label="Cargando clasificación…" />;
+  if (loading && !data) return <LoadingState label="Cargando clasificación…" />;
+  // ?season=1999 o ?season=abc: lo mismo que en las fichas, con un enlace a la temporada actual
+  if (isSeasonError(error)) {
+    return (
+      <div className="standings__empty">
+        <p className="standings__empty-title">No tenemos datos de esa temporada</p>
+        <p className="standings__empty-text">
+          La dirección pide una temporada que no está en FutKingva. <Link to="/clasificaciones">Ver la actual</Link>
+        </p>
+      </div>
+    );
+  }
   if (error) return <ErrorState error={error} title="No se ha podido cargar la clasificación" onRetry={reload} />;
   if (!data.table.length) {
     return (
@@ -163,13 +176,20 @@ function LaLigaTable({ data, error, loading, reload }) {
     <StandingsTable
       standings={data.table}
       caption={`Clasificación de LaLiga ${data.season.label}`}
+      seasonYear={data.season.year}
       legendExtra={
-        data.updatedAt && (
-          <p className="standings__updated">
-            <img src={clockIcon} alt="" width="14" height="14" />
-            Actualizada automáticamente · {timeAgo(data.updatedAt)}
+        <>
+          {/* En temporadas pasadas no tiene sentido «hace X días»: es cuándo se cargaron los datos */}
+          {data.season.isCurrent && data.updatedAt && (
+            <p className="standings__updated">
+              <img src={clockIcon} alt="" width="14" height="14" />
+              Actualizada automáticamente · {timeAgo(data.updatedAt)}
+            </p>
+          )}
+          <p className="standings__tiebreak">
+            Con los mismos puntos, decide el enfrentamiento directo (reglamento de LaLiga), no la diferencia de goles.
           </p>
-        )
+        </>
       }
     />
   );

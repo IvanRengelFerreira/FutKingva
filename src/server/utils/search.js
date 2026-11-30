@@ -5,15 +5,21 @@
 import { Prisma } from '../generated/prisma/client.ts';
 import { AppError } from '../errors/AppError.js';
 
-// Caracteres con tilde o diacrítico que se pliegan en SQL en los dos lados de la búsqueda (uno por uno: translate
-// no puede cambiar una letra por dos, así que «æ» pasa a «a»). Incluye las letras nórdicas, turcas y de Europa
-// del Este de los nombres de la BD: «odegaard» encuentra a Ødegaard.
-const ACCENTS_FROM = 'áéíóúüñàèìòùâêîôûäëïöãõçćčšžýțșăøæąęğıłřşźżśńđőűėůňťď';
-const ACCENTS_TO = 'aeiouunaeiouaeiouaeioaocccszytsaoaaegilrszzsndoueuntd';
+import { FOLD_FROM, FOLD_TO, foldText } from '../../shared/search.js';
+
+// Caracteres con tilde o diacrítico que se pliegan en SQL en los dos lados de la búsqueda (src/shared/search.js,
+// el mismo plegado que usa el cliente para resaltar): «odegaard» encuentra a Ødegaard.
+export const ACCENTS_FROM = FOLD_FROM;
+export const ACCENTS_TO = FOLD_TO;
+
+// Caracteres de control (p. ej. el NUL de «%00»): PostgreSQL no los acepta en un texto y daría un 500
+const CONTROL_CHARS = /\p{Cc}/gu;
 
 /** «  Díaz » → «%Díaz%» con los comodines de LIKE escapados; sin texto, null */
 export function toLikePattern(raw) {
-  const text = String(raw ?? '').trim();
+  const text = String(raw ?? '')
+    .replace(CONTROL_CHARS, '')
+    .trim();
   if (!text) return null;
   return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 }
@@ -24,13 +30,9 @@ export function foldedLike(column, pattern) {
     LIKE translate(lower(${pattern}), ${ACCENTS_FROM}, ${ACCENTS_TO}) ESCAPE '\\'`;
 }
 
-/** Sin tildes, mayúsculas ni espacios en los extremos («  Díaz » → «diaz») */
+/** Sin tildes, mayúsculas ni espacios en los extremos («  Díaz » → «diaz», «Ødegaard» → «odegaard») */
 function toSearchText(text) {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Mn}/gu, '')
-    .toLowerCase()
-    .trim();
+  return foldText(text).trim();
 }
 
 /** Valida ?q y devuelve una función que dice si algún nombre lo contiene (sin ?q, valen todos) */

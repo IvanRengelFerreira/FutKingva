@@ -69,7 +69,13 @@ export function toPayload(values, changedFields) {
   );
 }
 
-/** «2026-11-10T16:18:19Z» → «10/11» (hora de Madrid) */
+/** «2026-11-10T16:18:19Z» → «10/11/26» (hora de Madrid) */
 export function shortDay(iso) {
-  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Madrid' });
+  // Con el año: el historial puede venir de temporadas anteriores
+  return new Date(iso).toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+    timeZone: 'Europe/Madrid',
+  });
 }

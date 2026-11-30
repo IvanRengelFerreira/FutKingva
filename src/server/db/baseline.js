@@ -48,7 +48,8 @@ try {
   let rows = await readMigrations();
   const init = rows.find((row) => row.migration_name === '0_init');
 
-  if (rows.length === 1 && init?.checksum === NEW_INIT_CHECKSUM) {
+  // Con el 0_init nuevo ya está; las migraciones posteriores (p. ej. article_hidden) las aplica migrate deploy
+  if (init?.checksum === NEW_INIT_CHECKSUM) {
     console.log('Esta BD ya tiene la migración única 0_init: no hace falta nada.');
     printStatus();
   } else if (!isOldPrefix(rows) || init.checksum === NEW_INIT_CHECKSUM) {

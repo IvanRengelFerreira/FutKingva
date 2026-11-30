@@ -41,6 +41,17 @@ export async function start(req, res) {
     });
   }
 
+  // Un equipo no puede jugar dos partidos a la vez (los avisos de sus seguidores se mezclarían)
+  const busy = await prisma.matches.findFirst({
+    where: {
+      is_simulated: true,
+      status: { in: ['IN_PLAY', 'PAUSED'] },
+      OR: [{ home_team_id: { in: [homeTeamId, awayTeamId] } }, { away_team_id: { in: [homeTeamId, awayTeamId] } }],
+    },
+    select: { id: true },
+  });
+  if (busy) throw AppError.conflict('Alguno de los dos equipos ya está jugando un partido simulado');
+
   const match = await startSimulatedMatch(season, homeTeamId, awayTeamId);
   res.status(201).json(matchSummary(match));
 }

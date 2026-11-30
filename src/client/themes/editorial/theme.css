@@ -37,7 +37,7 @@
   /* Texto sobre fondo oscuro (blanco roto papel prensa) */
   --text-primary: #f5f1e8;
   --text-secondary: #b7c0b8;
-  --text-tertiary: #76857c;
+  --text-tertiary: #86948c; /* 4,5:1 también sobre hover (WCAG AA) */
 
   /* Estados semánticos */
   --status-win: #3cd08e;
@@ -8259,7 +8259,7 @@ a.home-star:hover {
 
 .ideal-team-summary__item {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
 }
 
 .ideal-team-summary__value {

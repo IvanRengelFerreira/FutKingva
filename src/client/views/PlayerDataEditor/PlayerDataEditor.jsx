@@ -10,10 +10,11 @@ import PlayerPicker from './PlayerPicker.jsx';
 import PlayerDataForm from './PlayerDataForm.jsx';
 import ChangeHistoryTable from './ChangeHistoryTable.jsx';
 import './PlayerDataEditor.css';
+import useUnsavedChanges from '../../hooks/useUnsavedChanges.js';
 
 // 19 · Actualizar datos de jugadores (RF11): corregir las estadísticas que llegan del proveedor.
-// Datos de la API (/api/player-data, solo editores): se abre con Pedri, el ejemplo de Figma del aviso que
-// llegó desde Contacto (16). «Guardar cambios» corrige el dato en la BD y lo apunta en el historial.
+// Datos de la API (/api/player-data, solo editores): se abre con Pedri, el jugador de ejemplo de Figma.
+// «Guardar cambios» corrige el dato en la BD y lo apunta en el historial.
 // Diseño: Figma › Mockups › 19 · Actualizar datos de jugadores
 // https://www.figma.com/design/jxq2ktu8XWk06sm5n6F8CP?node-id=62-1286
 
@@ -28,6 +29,8 @@ export default function PlayerDataEditor() {
   const history = useApi((signal) => getPlayerDataHistory({ signal }), [historyVersion]);
   const [selectedId, setSelectedId] = useState(null); // null = el jugador de ejemplo
   const [dirty, setDirty] = useState(false);
+  // Con cambios sin guardar, avisa antes de salir de la página o cerrar la pestaña
+  useUnsavedChanges(dirty);
   const [switchNotice, setSwitchNotice] = useState('');
 
   const featuredId = overview.data?.featuredPlayerId ?? null;
@@ -50,9 +53,7 @@ export default function PlayerDataEditor() {
 
       <header className="page-header">
         <div className="page-header__text">
-          <p className="page-header__eyebrow">
-            Zona de editor<span className="player-data__more"> · RF11</span>
-          </p>
+          <p className="page-header__eyebrow">Zona de editor</p>
           <h1 className="page-header__title">Actualizar datos de jugadores</h1>
           <p className="page-header__subtitle player-data__more">
             Corrige o completa las estadísticas recibidas del proveedor de datos.
@@ -92,7 +93,6 @@ export default function PlayerDataEditor() {
                 <PlayerDataForm
                   key={player.data.player.id}
                   initialData={player.data}
-                  showReport={player.data.player.id === featuredId}
                   onDirtyChange={(value) => {
                     setDirty(value);
                     if (value) setSwitchNotice('');

@@ -8,6 +8,9 @@
 # GitHub no guarda credenciales de AWS (en el Learner Lab caducan cada pocas horas): solo la IP elástica
 # y una clave SSH. Si el laboratorio está parado, el despliegue falla; se repite con «Run workflow».
 #
+# La instancia necesita ~/FutKingva/.env con al menos SESSION_SECRET (y FOOTBALL_ORG_API para tener los datos al
+# día). Este workflow no lo crea: sin él, docker compose se para al principio avisando de la variable que falta.
+#
 # Secretos (Settings → Secrets and variables → Actions):
 #   EC2_HOST     IP elástica de la instancia
 #   EC2_USER     usuario SSH (ec2-user en Amazon Linux)
@@ -104,6 +107,13 @@ jobs:
             cat <<'SCRIPT'
           set -euo pipefail
           cd ~/FutKingva
+
+          # Sin .env o sin SESSION_SECRET, docker compose falla con un mensaje poco claro: se dice aquí
+          if ! grep -Eq '^SESSION_SECRET=.+' .env 2>/dev/null; then
+            echo "::error::Falta ~/FutKingva/.env con SESSION_SECRET en la instancia (ver README, Despliegue)"
+            exit 1
+          fi
+          grep -Eq '^FOOTBALL_ORG_API=.+' .env || echo "::warning::Sin FOOTBALL_ORG_API: la sincronización automática queda apagada"
 
           # El clon solo aporta docker-compose*.yml y los datos de fútbol (src/server/db); el código va en la imagen
           git fetch --quiet origin "$APP_TAG"

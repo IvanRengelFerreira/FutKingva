@@ -11,19 +11,20 @@ import useIsMobile from '../../hooks/useIsMobile.js';
 
 // /api/teams busca con ?q= y /api/players (de Ivan) con ?search=
 const REQUESTS = {
-  teams: listTeams,
+  teams: ({ scope: _scope, ...query }, options) => listTeams(query, options),
   players: ({ q, ...query }, options) => listPlayers({ ...query, search: q }, options),
 };
 const PER_PAGE = { teams: 12, players: 10 };
 const MOBILE_STEP = 7;
 const START = { page: 1, loaded: [] }; // loaded: tramos de móvil anteriores al que se está pidiendo
 
-export function useTeamsResults({ tab, season, search, sort }) {
+// scope: 'all' busca jugadores de cualquier temporada (13 · Búsqueda); sin él, la plantilla de la temporada (02)
+export function useTeamsResults({ tab, season, search, sort, scope }) {
   const isMobile = useIsMobile();
   const [{ page, loaded }, setPosition] = useState(START);
 
   // Se vuelve al principio en el mismo render: así no se llega a pedir la página anterior con los filtros nuevos
-  const filters = JSON.stringify([tab, season, search, sort]);
+  const filters = JSON.stringify([tab, season, search, sort, scope]);
   const [previousFilters, setPreviousFilters] = useState(filters);
   if (filters !== previousFilters) {
     setPreviousFilters(filters);
@@ -36,10 +37,10 @@ export function useTeamsResults({ tab, season, search, sort }) {
 
   const { data, error, loading, reload } = useApi(
     async (signal) => {
-      const result = await REQUESTS[tab]({ q: search, season, sort, limit, offset }, { signal });
+      const result = await REQUESTS[tab]({ q: search, season, sort, scope, limit, offset }, { signal });
       return { ...result, tab, search };
     },
-    [tab, season, search, sort, limit, offset],
+    [tab, season, search, sort, scope, limit, offset],
   );
 
   // Mientras llega otra respuesta se siguen viendo los datos anteriores, pero nunca los de la otra pestaña

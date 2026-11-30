@@ -23,8 +23,7 @@ const FAQS = [
   },
   {
     question: '¿Cada cuánto se actualizan?',
-    answer:
-      'Se actualizan automáticamente cada pocos minutos durante los partidos, y la clasificación al terminar cada uno.',
+    answer: 'Se actualizan automáticamente cada pocos minutos, y la clasificación en cuanto termina cada partido.',
   },
   {
     question: '¿Cómo creo mi equipo ideal?',
@@ -75,7 +74,9 @@ export default function Contact() {
             <h2 className="contact__box-title">Otras formas de contacto</h2>
             <p className="contact__info">
               <span className="contact__mail-icon" aria-hidden="true" />
-              contacto@futkingva.es
+              <a className="contact__mail-link" href="mailto:contacto@futkingva.es">
+                contacto@futkingva.es
+              </a>
             </p>
             <p className="contact__info">
               <img src={mapIcon} alt="" width="18" height="18" />
@@ -110,8 +111,8 @@ export default function Contact() {
             <h2 className="contact__box-title">Redes sociales</h2>
             <ul className="contact__socials">
               {SOCIALS.map((social) => (
-                <li key={social.label} className="contact__social" title={social.label}>
-                  <img src={social.icon} alt={social.label} width="22" height="22" />
+                <li key={social.label} className="contact__social" title={`${social.label} (próximamente)`}>
+                  <img src={social.icon} alt={`${social.label} (próximamente)`} width="22" height="22" />
                 </li>
               ))}
             </ul>

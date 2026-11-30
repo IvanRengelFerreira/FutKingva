@@ -25,8 +25,10 @@ services:
       POSTGRES_PASSWORD: futkingva
       POSTGRES_DB: futkingva
       TZ: Europe/Madrid
+    # Solo desde este ordenador (127.0.0.1): con la contraseña de desarrollo, la BD no se abre a la red.
+    # DB_PORT cambia el puerto si ya hay otro PostgreSQL en el 5432
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -35,7 +37,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Aplica las migraciones de Prisma (una sola: prisma/migrations/0_init) y termina
+  # Aplica las migraciones de Prisma (prisma/migrations: 0_init y las posteriores) y termina
   migrate:
     build: .
     image: futkingva-app
@@ -71,7 +73,7 @@ services:
     command: ["sh", "-c", "node seed/demoUsers.js && node seed/articles.js"]
     environment:
       DATABASE_URL: postgresql://futkingva:futkingva@db:5432/futkingva
-      SESSION_SECRET: ${SESSION_SECRET:-}
+      SESSION_SECRET: ${SESSION_SECRET:?Falta SESSION_SECRET en el .env de la raíz (copia .env.example)}
     depends_on:
       data:
         condition: service_completed_successfully
@@ -87,13 +89,18 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://futkingva:futkingva@db:5432/futkingva
-      # Obligatoria: texto largo y aleatorio en el .env de la raíz (ver .env.example)
-      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Obligatoria: texto largo y aleatorio en el .env de la raíz (ver .env.example). Sin ella, compose no arranca
+      SESSION_SECRET: ${SESSION_SECRET:?Falta SESSION_SECRET en el .env de la raíz (copia .env.example)}
       # http://localhost no es HTTPS: la cookie de sesión no puede ser «secure» (con HTTPS, true)
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SIMULATOR_TICK_MS: ${SIMULATOR_TICK_MS:-3000}
-      # Opcional: botones de sincronización de 20 · Administración
+      # Opcional: token de football-data.org para la sincronización automática (RF6) y los botones de
+      # 20 · Administración. Sin él, la web usa los datos que ya tiene la BD
       FOOTBALL_ORG_API: ${FOOTBALL_ORG_API:-}
+      # Minutos entre sincronizaciones automáticas (0 = apagada)
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-10}
+      # Horas entre importaciones de FotMob: estadísticas avanzadas, valoraciones y árbitros (0 = apagada)
+      FOTMOB_SYNC_HOURS: ${FOTMOB_SYNC_HOURS:-24}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:

@@ -1,6 +1,7 @@
 // Estadísticas del comparador (10 · Comparador): qué filas salen en la tabla, cómo se escriben
-// y cuál es el mejor valor de cada una (la corona). Las filas y ejes son los del mockup: los que la BD
-// aún no tiene (xG, tiros a puerta, % de pases, valoración) salen vacíos («—») hasta tener una fuente.
+// y cuál es el mejor valor de cada una (la corona). Las filas y ejes son los del mockup más los pases clave;
+// las estadísticas avanzadas (xG, tiros a puerta, % de pase, pases clave, valoración) salen de FotMob y,
+// si a un jugador le falta alguna, se ve «—».
 
 import { shortPlayerName } from '../../../shared/players.js';
 
@@ -17,6 +18,7 @@ export const STATS = [
   { id: 'assists', label: 'Asistencias', best: 'max', perMatch: true },
   { id: 'xg', label: 'xG', best: 'max', perMatch: true, decimals: 1 },
   { id: 'shotsOnTarget', label: 'Tiros a puerta', best: 'max', perMatch: true },
+  { id: 'keyPasses', label: 'Pases clave', best: 'max', perMatch: true },
   { id: 'passAccuracy', label: 'Pases completados %', best: 'max', suffix: ' %' },
   { id: 'cards', label: 'Tarjetas', best: 'min', perMatch: true },
   { id: 'rating', label: 'Valoración media', best: 'max', decimals: 1 },
@@ -84,9 +86,9 @@ export function radarAxesFor(players) {
   });
 }
 
-// Valores para el radar: si falta un dato, el punto va al centro del eje
+// Valores para el radar: null si falta el dato (Radar lo dibuja en el centro y lo lee como «sin dato»)
 export function radarValues(player) {
-  return Object.fromEntries(RADAR_AXES.map((axis) => [axis.id, rawStatValue(player, axis.id) ?? axis.min ?? 0]));
+  return Object.fromEntries(RADAR_AXES.map((axis) => [axis.id, rawStatValue(player, axis.id)]));
 }
 
 // Nombre corto para la tabla y el radar: «Jude Bellingham» → «Bellingham»; «Pedri» y «Vinícius Jr.» se quedan igual

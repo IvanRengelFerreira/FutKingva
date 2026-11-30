@@ -31,11 +31,11 @@ export function validateAdminUserUpdate(body) {
   });
 }
 
-/** Resolver un reporte pendiente: { action: 'dismiss' | 'remove' } */
+/** Resolver un reporte pendiente: { action: 'dismiss' (descartar) | 'remove' (aceptar y ocultar el artículo) } */
 export function validateReportAction(body) {
   const { action } = isObject(body) ? body : {};
   if (typeof action !== 'string' || !REPORT_ACTIONS.includes(action)) {
-    return { action: 'La acción tiene que ser aprobar o retirar el contenido' };
+    return { action: 'La acción tiene que ser descartar el reporte o aceptarlo y ocultar el artículo' };
   }
   return {};
 }

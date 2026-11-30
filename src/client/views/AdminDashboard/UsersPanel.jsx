@@ -15,6 +15,7 @@ import AdminIcon from './AdminIcons.jsx';
 import { NO_FILTERS, buildUsersQuery, isFiltering } from './filterUsers.js';
 import { useAdminAction } from './useAdminAction.js';
 import searchIcon from '../../assets/icon-search-small.svg';
+import { isDemoEmail } from '../../../shared/demoAccounts.js';
 
 // Pestaña «Usuarios»: buscador, filtros por rol y estado, tabla (escritorio) o tarjetas (móvil)
 // con cambio de rol, bloquear / desbloquear y eliminar, y paginación desde la API.
@@ -116,6 +117,10 @@ function UserActions({ user, disabled, onToggleBlock, onDelete, confirming, onCa
       </span>
     );
   }
+  // Las cuentas de demostración no se pueden bloquear ni borrar (el servidor responde 409)
+  if (isDemoEmail(user.email)) {
+    return compact ? null : <span className="admin-users__none">Cuenta de demo</span>;
+  }
 
   if (confirming) {
     const cancel = () => {
@@ -145,7 +150,8 @@ function RoleSelect({ user, disabled, onChangeRole }) {
       hideLabel
       options={ROLES}
       value={user.role}
-      disabled={user.isCurrentUser || disabled} // No te puedes quitar el rol de administrador a ti mismo
+      // No te puedes quitar el rol de administrador a ti mismo; las cuentas de demo tampoco cambian de rol
+      disabled={user.isCurrentUser || isDemoEmail(user.email) || disabled}
       onChange={(e) => onChangeRole(user, e.target.value)}
       className={`admin-role admin-role--${user.role}`}
     />
@@ -198,6 +204,7 @@ function UsersList({
       {/* Escritorio: tabla */}
       <div className="admin-table admin-users__desktop">
         <table>
+          <caption className="visually-hidden">Usuarios registrados</caption>
           <thead>
             <tr>
               <th scope="col">Usuario</th>
@@ -316,7 +323,10 @@ export default function UsersPanel({ onStatsChange }) {
     if (next.role !== filters.role || next.status !== filters.status) setPage(1);
   }
 
+  // Cambiar el rol o bloquear da o quita permisos a otra persona: se confirma antes (como «Eliminar»)
   function changeRole(user, role) {
+    const label = ROLES.find((option) => option.value === role)?.label ?? role;
+    if (!window.confirm(`¿Cambiar el rol de ${user.name} a ${label}?`)) return;
     runAction(() => updateAdminUser(user.id, { role }), {
       errors: validateAdminUserUpdate({ role }),
       successMessage: `Rol actualizado para ${user.name}.`,
@@ -325,6 +335,9 @@ export default function UsersPanel({ onStatsChange }) {
 
   function toggleBlock(user) {
     const status = toggledStatus(user.status);
+    const question =
+      status === 'blocked' ? `¿Bloquear la cuenta de ${user.name}?` : `¿Desbloquear la cuenta de ${user.name}?`;
+    if (!window.confirm(question)) return;
     const successMessage =
       status === 'blocked' ? `Cuenta bloqueada: ${user.name}.` : `Cuenta desbloqueada: ${user.name}.`;
     runAction(() => updateAdminUser(user.id, { status }), {
@@ -383,7 +396,7 @@ export default function UsersPanel({ onStatsChange }) {
         {statusMessage}
       </p>
 
-      {loading ? (
+      {loading && !data ? (
         <LoadingState label="Cargando usuarios…" />
       ) : error ? (
         <ErrorState error={error} title="No se han podido cargar los usuarios" onRetry={reload} />

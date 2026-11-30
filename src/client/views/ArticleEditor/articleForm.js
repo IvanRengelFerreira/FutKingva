@@ -87,8 +87,20 @@ export function getInitialValues(article) {
 export function coverFor(form) {
   const type = COVER_TYPES[form.category];
   const teams = form.related.filter((item) => item.type === 'team');
-  if (type === 'teams' && teams.length >= 2) return { type, homeTeamId: teams[0].id, awayTeamId: teams[1].id };
-  return form.cover?.type === type ? form.cover : null;
+  const teamIds = teams.length >= 2 ? { homeTeamId: teams[0].id, awayTeamId: teams[1].id } : {};
+  if (type === 'teams') return teams.length >= 2 ? { type, ...teamIds } : null;
+  const current = form.cover?.type === type ? form.cover : null;
+  // Táctica: la cifra que escribe el editor («91 %») · Crónica: el marcador, con los escudos de los relacionados
+  if (type === 'stat') return current?.value?.trim() ? { type, value: current.value.trim() } : null;
+  if (type === 'match') {
+    if (!current?.score?.trim()) return null;
+    const { homeTeamId, awayTeamId, ...rest } = current;
+    const ids = teams.length >= 2 ? teamIds : { homeTeamId, awayTeamId };
+    return Object.fromEntries(
+      Object.entries({ ...rest, ...ids, score: current.score.trim() }).filter(([, value]) => value !== undefined),
+    );
+  }
+  return current;
 }
 
 /** Lo que necesita la portada de la columna lateral (coverProps de Illustration) */

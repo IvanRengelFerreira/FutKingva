@@ -10,7 +10,7 @@
 //   match:update     { match, lastEvent }     marcador o minuto nuevo
 //   match:finished   { match, simulated }     final del partido (simulated: no es un resultado real)
 //   match:removed    { matchId }              se ha borrado un partido simulado
-//   standings:update { standings }            clasificación nueva de la temporada
+//   standings:update { seasonId, standings }  clasificación nueva de la temporada
 //   notification:new { aviso }                aviso para el usuario (campana y aviso emergente)
 //   sync:done        { resource, finishedAt } ha terminado una sincronización con football-data
 

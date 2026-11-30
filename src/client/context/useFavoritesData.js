@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from './SessionContext.jsx';
 import { useApi } from '../services/useApi.js';
 import * as favoritesApi from '../services/favorites.js';
+import { showNotice } from '../services/notice.js';
 
 // Favoritos del usuario autenticado conectados a la API (/api/me/favorites).
 // Sin sesión no hace peticiones y devuelve listas vacías; al cambiar de usuario se recargan.
@@ -103,9 +104,10 @@ export function useFavoritesData() {
       setOverrides((current) => (current[key] ? { ...current, [key]: { ...current[key], done: true } } : current));
       reload();
     } catch (err) {
-      console.warn('[favoritos] No se ha podido guardar el cambio:', err.message);
       if (userIdRef.current === requestUserId) {
         setOverrides((current) => removeKey(current, key));
+        // 401: la sesión ya no existe y SessionContext lo trata (pasa a invitado); el resto se cuenta aquí
+        if (err.status !== 401) showNotice(`No se ha podido guardar el favorito: ${err.message}`);
       }
     }
   }

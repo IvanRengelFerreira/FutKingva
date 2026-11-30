@@ -16,6 +16,7 @@ export default function ChangeHistoryTable({ history }) {
       {data && (
         <div className="player-data__table">
           <table>
+            <caption className="visually-hidden">Historial de cambios en los datos de jugadores</caption>
             <thead>
               <tr>
                 <th scope="col">
@@ -38,7 +39,7 @@ export default function ChangeHistoryTable({ history }) {
                 </tr>
               )}
               {data.items.map((entry) => (
-                <tr key={entry.id}>
+                <tr key={entry.id} title={entry.editor?.name ? `Corregido por ${entry.editor.name}` : undefined}>
                   <td className="player-data__date">{shortDay(entry.createdAt)}</td>
                   <td>
                     <span className="player-data__entry">
@@ -46,6 +47,7 @@ export default function ChangeHistoryTable({ history }) {
                       <span>
                         <span className="player-data__entry-name">{entry.player.name}</span>
                         <span className="player-data__entry-field">{fieldLabel(entry.field)}</span>
+                        {entry.reason && <span className="player-data__entry-reason">{entry.reason}</span>}
                       </span>
                     </span>
                   </td>
@@ -55,6 +57,7 @@ export default function ChangeHistoryTable({ history }) {
                   </td>
                   <td className="player-data__by">
                     <Avatar name={entry.editor?.name ?? '?'} size={26} />
+                    <span className="visually-hidden">{entry.editor?.name ?? 'Editor borrado'}</span>
                   </td>
                 </tr>
               ))}

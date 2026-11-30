@@ -1,0 +1,34 @@
+/* «Saltar al contenido»: invisible hasta que llega el foco del teclado (primer Tab) */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--accent-gold);
+  color: var(--bg-base);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* El contenido recibe el foco al cambiar de página, pero sin dibujar el contorno */
+.content:focus {
+  outline: none;
+}
+
+/* «Volver a intentarlo» del aviso de ErrorBoundary: como un enlace */
+.error-boundary__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-gold);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

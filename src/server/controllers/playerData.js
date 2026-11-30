@@ -13,7 +13,8 @@ import { AppError } from '../errors/AppError.js';
 import { resolveSeason, seasonSummary } from '../utils/seasons.js';
 import { TEAM_SUMMARY_FIELDS, teamSummary } from '../utils/teams.js';
 import { readId } from '../utils/params.js';
-import { STAT_FIELDS, positionGroup } from '../../shared/validation/playerData.js';
+import { STAT_FIELDS, positionGroup, newInconsistencies } from '../../shared/validation/playerData.js';
+import { ACCENTS_FROM, ACCENTS_TO } from '../utils/search.js';
 
 const FEATURED_PLAYER = 'Pedri'; // El ejemplo de Figma: el aviso de Contacto sobre su tarjeta
 const SUGGESTIONS_LIMIT = 6;
@@ -21,9 +22,6 @@ const SUGGESTIONS_MAX = 20;
 const HISTORY_LIMIT = 20;
 const HISTORY_MAX = 100;
 const QUERY_MAX = 60;
-// Tildes que se pliegan en SQL para buscar sin distinguirlas («vinicius» encuentra «Vinícius»), como en controllers/players.js
-const ACCENTS_FROM = 'áéíóúüñàèìòùâêîôûäëïöãõçćčšžýțșă';
-const ACCENTS_TO = 'aeiouunaeiouaeiouaeioaocccszytsa';
 
 const PLAYER_FIELDS = {
   id: true,
@@ -101,6 +99,11 @@ export async function update(req, res) {
     const stats = await findStats(tx, season.id, player);
     const changes = listChanges(values, player, stats);
     if (changes.length === 0) throw AppError.badRequest('No hay cambios que guardar', { values: 'No hay cambios' });
+
+    // Que las cifras cuadren entre sí tal como quedarían (1 partido con 9999 minutos no vale); lo que ya venía
+    // incoherente de antes no bloquea (shared/validation/playerData.js)
+    const consistency = newInconsistencies(statValues(stats), { ...statValues(stats), ...values });
+    if (Object.keys(consistency).length) throw AppError.badRequest('Revisa los datos del formulario', consistency);
 
     const statChanges = changes.filter((change) => change.column);
     const positionChange = changes.find((change) => change.key === 'position');

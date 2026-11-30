@@ -93,9 +93,14 @@ export default function Notifications() {
           <footer className="notifications__footer">
             <Link className="notifications__settings" to="/perfil" onClick={() => setOpen(false)}>
               <img src={settingsIcon} alt="" width="16" height="16" />
-              Preferencias de avisos
+              Equipos que sigues
             </Link>
-            <Link className="notifications__all" to="/perfil" onClick={() => setOpen(false)}>
+            <Link
+              className="notifications__all"
+              to="/perfil"
+              state={{ tab: 'notifications' }}
+              onClick={() => setOpen(false)}
+            >
               Ver todas →
             </Link>
           </footer>
@@ -115,10 +120,18 @@ function NotificationItem({ notification }) {
       <span className={`notifications__icon notifications__icon--${type.tone}`} aria-hidden="true">
         <span style={{ '--icon': `url("${type.icon}")` }} />
       </span>
-      <span className="notifications__text">
-        <strong>{notification.title}</strong>
-        <span>{notification.detail}</span>
-      </span>
+      {/* Si el aviso lleva enlace (p. ej. Inicio, con el partido en juego), todo el texto lleva allí */}
+      {notification.link ? (
+        <Link className="notifications__text notifications__text--link" to={notification.link}>
+          <strong>{notification.title}</strong>
+          <span>{notification.detail}</span>
+        </Link>
+      ) : (
+        <span className="notifications__text">
+          <strong>{notification.title}</strong>
+          <span>{notification.detail}</span>
+        </span>
+      )}
       <span className="notifications__meta">
         <span>{notification.time}</span>
         {notification.unread && <span className="notifications__unread-dot" aria-label="Sin leer" />}

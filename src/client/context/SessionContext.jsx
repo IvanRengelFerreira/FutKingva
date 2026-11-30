@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import * as authApi from '../services/auth.js';
+import { onUnauthorized } from '../services/client.js';
+import { showNotice } from '../services/notice.js';
 
 // Sesión del usuario (RF1), guardada en el servidor: el navegador solo tiene la cookie.
 // Al cargar la web se pregunta al servidor quién es (GET /api/auth/me); mientras tanto ready = false.
@@ -12,6 +14,8 @@ import * as authApi from '../services/auth.js';
 //   await login({ email, password, remember })                 → inicia sesión (lanza ApiError si falla)
 //   await register({ name, email, password, repeat, accepted }) → crea la cuenta y entra (lanza ApiError si falla)
 //   logout()  → cierra la sesión ya. Para un botón «Cerrar sesión», mejor useLogout() (ver abajo).
+//   updateUser({ name, initials }) → cambia los datos del usuario en pantalla (tras editar el perfil)
+//   Si cualquier petición responde 401, se pasa a invitado solo (sesión caducada o cuenta bloqueada).
 //   Ejemplo: {user?.role === 'editor' && <p>Solo para editores</p>}
 // Los avisos del usuario están aparte: context/NotificationsContext.jsx (useNotifications).
 // Para que una página sea solo para ciertos roles, ver components/RequireRole.
@@ -42,12 +46,23 @@ export function SessionProvider({ children }) {
       .catch((error) => {
         if (error.name === 'AbortError') return;
         console.warn('[sesión] No se ha podido comprobar la sesión:', error.message);
+        // Sin respuesta del servidor la web sigue como invitado: se dice, por si el usuario tenía sesión
+        showNotice(`No se ha podido comprobar tu sesión: ${error.message}`);
       })
       .finally(() => {
         if (!controller.signal.aborted) setReady(true);
       });
     return () => controller.abort();
   }, []);
+
+  // Si el servidor responde 401 a cualquier petición, la sesión ya no existe allí (caducada, cuenta bloqueada o
+  // borrada): se pasa a invitado y las páginas privadas (RequireRole) mandan a Acceso
+  useEffect(() => onUnauthorized(() => setUser(null)), []);
+
+  // Cambio de nombre en 12 · Mi perfil: la navbar y el menú enseñan el nombre nuevo sin recargar
+  function updateUser(changes) {
+    setUser((current) => (current ? { ...current, ...changes } : current));
+  }
 
   async function login(credentials) {
     setUser(await authApi.login(credentials));
@@ -70,7 +85,9 @@ export function SessionProvider({ children }) {
   }
 
   return (
-    <SessionContext.Provider value={{ user, ready, login, register, logout, logoutPending, setLogoutPending }}>
+    <SessionContext.Provider
+      value={{ user, ready, login, register, logout, updateUser, logoutPending, setLogoutPending }}
+    >
       {children}
     </SessionContext.Provider>
   );

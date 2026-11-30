@@ -5,6 +5,7 @@ import Avatar from '../../components/Avatar/Avatar.jsx';
 import { useApi } from '../../services/useApi.js';
 import { searchPlayers } from '../../services/playerData.js';
 import searchIcon from '../../assets/icon-search-small.svg';
+import useErrorNotice from '../../hooks/useErrorNotice.js';
 
 // Buscador de jugadores (GET /api/player-data/players): por nombre y/o equipo, solo plantillas de la temporada actual
 const MAX_SUGGESTIONS = 6;
@@ -23,7 +24,7 @@ export default function PlayerPicker({ currentPlayer, teams, season, onSelectPla
   }, [query]);
 
   const wantsResults = listOpen && (searchText !== '' || teamId !== 'all');
-  const { data } = useApi(
+  const { data, error: searchError } = useApi(
     (signal) =>
       wantsResults
         ? searchPlayers(
@@ -33,6 +34,7 @@ export default function PlayerPicker({ currentPlayer, teams, season, onSelectPla
         : Promise.resolve(NO_RESULTS),
     [wantsResults, searchText, teamId],
   );
+  useErrorNotice(searchError, 'No se ha podido buscar jugadores');
   const suggestions = wantsResults
     ? (data?.items ?? []).filter((item) => item.id !== currentPlayer.id).slice(0, MAX_SUGGESTIONS)
     : [];
@@ -41,7 +43,6 @@ export default function PlayerPicker({ currentPlayer, teams, season, onSelectPla
     { value: 'all', label: 'Equipo: Todos' },
     ...teams.map((team) => ({ value: String(team.id), label: team.name })),
   ];
-  const seasonOptions = [{ value: season.label, label: `Temporada ${season.label}` }];
 
   function handleSelect(id) {
     setQuery('');
@@ -108,7 +109,8 @@ export default function PlayerPicker({ currentPlayer, teams, season, onSelectPla
         value={teamId}
         onChange={handleTeamChange}
       />
-      <Select size="sm" label="Temporada" hideLabel options={seasonOptions} value={season.label} onChange={() => {}} />
+      {/* Solo se corrigen datos de la temporada actual: se dice cuál, sin un desplegable que no cambia nada */}
+      <p className="player-picker__season">Temporada {season.label}</p>
     </div>
   );
 }
