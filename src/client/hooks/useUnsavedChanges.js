@@ -5,6 +5,9 @@ import { useEffect } from 'react';
 // - Recargar o cerrar la pestaña: el aviso del navegador (beforeunload).
 // - Pulsar un enlace de la web (menú, migas de pan…): «¿Salir sin guardar?». La web usa HashRouter, que no
 //   tiene useBlocker, así que se escuchan los clics en enlaces internos (#/…) antes de que naveguen.
+// No cubre (límite conocido): el botón Atrás/Adelante del navegador, navigate() desde código (buscador de la
+// navbar, «Cerrar sesión») ni la salida a invitado al caducar la sesión. Con HashRouter no se pueden frenar:
+// cuando se enteran, la página ya ha cambiado.
 const MESSAGE = 'Tienes cambios sin guardar. ¿Salir de todas formas? Se perderán.';
 
 export default function useUnsavedChanges(dirty) {
