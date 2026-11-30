@@ -10,7 +10,7 @@ import { seasonQuery } from '../../utils/season.js';
 
 // Cabecera de la ficha de equipo: escudo grande, liga y puesto, nombre, estadio · entrenador · fundación,
 // forma y los botones «Seguir equipo» y «Ver clasificación».
-export default function TeamHero({ team, row, season }) {
+export default function TeamHero({ team, row, table, season }) {
   const { theme } = useTheme();
   const { user } = useSession();
   const { pathname, search } = useLocation();
@@ -18,10 +18,13 @@ export default function TeamHero({ team, row, season }) {
   const following = Boolean(user) && favoriteTeams.includes(team.id);
 
   const competition = season && !season.isCurrent ? `${team.competition} ${season.label}` : team.competition;
-  // Sin fila en la clasificación, el equipo no jugó LaLiga esa temporada (p. ej. estaba en Segunda): se dice
+  // Sin fila en una clasificación con equipos, el equipo no jugó LaLiga esa temporada (p. ej. estaba en Segunda).
+  // Con la tabla aún vacía (antes de la primera jornada) no se sabe: solo la competición
   const eyebrow = row
     ? `${competition} · ${row.position}.º`
-    : `No juega ${team.competition}${season ? ` en ${season.label}` : ''}`;
+    : table?.length
+      ? `No juega ${team.competition}${season ? ` en ${season.label}` : ''}`
+      : competition;
   const coachSurname = team.coach?.split(' ').at(-1);
   const meta = [
     team.venue,

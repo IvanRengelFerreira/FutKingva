@@ -77,7 +77,7 @@ function TeamContent({ data }) {
         ]}
       />
 
-      <TeamHero team={team} row={row} season={data.season} />
+      <TeamHero team={team} row={row} table={table} season={data.season} />
 
       <Tabs label={`Secciones de ${team.name}`} tabs={TABS} active={tab} onChange={setTab} />
 
