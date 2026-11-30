@@ -40,5 +40,9 @@ export async function update(req, res) {
   }
 
   const user = await prisma.users.update({ where: { id: req.user.id }, data, select: PROFILE_FIELDS });
+  if (newPassword) {
+    // Con la contraseña nueva, las demás sesiones abiertas de esta cuenta (otro navegador) se cierran; esta sigue
+    await prisma.$executeRaw`DELETE FROM session WHERE sid <> ${req.sessionID} AND (sess->>'userId') = ${String(req.user.id)}`;
+  }
   res.json(profileOf(user));
 }
