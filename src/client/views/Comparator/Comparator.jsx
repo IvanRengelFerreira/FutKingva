@@ -80,13 +80,15 @@ export default function Comparator() {
     clearServerError('playerIds');
   }
 
+  // Añadir y quitar parten de playerIds (lo elegido), no de los datos ya cargados: así no se pierde un jugador
+  // que aún está cargando ni se vacía la lista si falló la carga
   function add(id) {
-    change([...activeIds, id]);
+    if (!playerIds.includes(id) && playerIds.length < MAX_PLAYERS) change([...playerIds, id]);
     setSearchOpen(false);
   }
 
   function remove(id) {
-    change(activeIds.filter((currentId) => currentId !== id));
+    change(playerIds.filter((currentId) => currentId !== id));
   }
 
   function reset() {
@@ -135,7 +137,7 @@ export default function Comparator() {
       ) : (
         <ComparatorBody
           players={players}
-          selectedIds={activeIds}
+          selectedIds={playerIds}
           season={season}
           mode={mode}
           searchOpen={searchOpen}
