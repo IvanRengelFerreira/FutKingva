@@ -17,8 +17,10 @@
 // Las cifras de cada árbitro se calculan con los partidos terminados (no simulados) de la temporada:
 // partidos, amarillas (appearances), rojas (match_events RED_CARD; la doble amarilla va aparte) y penaltis
 // (PENALTY_GOAL + MISSED_PENALTY). Así cuadran siempre con la lista de partidos de la ficha, también cuando la
-// temporada en juego tiene partidos nuevos que aún no están en referee_season_stats (en las temporadas cerradas
-// dan exactamente lo mismo que esa tabla). referee_season_stats solo decide qué temporadas tienen cifras.
+// temporada en juego tiene partidos nuevos que aún no están en referee_season_stats. En las temporadas cerradas
+// partidos y amarillas coinciden con esa tabla; las rojas salen algo más altas en 39 de 308 filas (42 en total):
+// la tabla resumen de Transfermarkt cuenta menos rojas que sus propias actas, y aquí mandan las actas.
+// referee_season_stats solo decide qué temporadas tienen cifras.
 
 import { prisma } from '../db.js';
 import { AppError } from '../errors/AppError.js';
@@ -64,7 +66,11 @@ export async function list(req, res) {
 // De mayor a menor; si empatan, por tarjetas por partido y después por nombre e id (orden estable al paginar)
 function byStat(field) {
   return (a, b) =>
-    valueOf(b, field) - valueOf(a, field) || valueOf(b, 'cardsPerMatch') - valueOf(a, 'cardsPerMatch') || byName(a, b);
+    valueOf(b, field) - valueOf(a, field) ||
+    valueOf(b, 'cardsPerMatch') - valueOf(a, 'cardsPerMatch') ||
+    // Entre los que tienen pocos partidos (todos a -1), por su media real
+    (b.cardsPerMatch ?? -1) - (a.cardsPerMatch ?? -1) ||
+    byName(a, b);
 }
 
 // En el orden por tarjetas por partido, un árbitro con muy pocos partidos (1 partido con 6 tarjetas = 6,0) no
