@@ -226,17 +226,3 @@
     width: 100%;
   }
 }
-
-.contact__privacy {
-  margin: -8px 0 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.contact__mail-link {
-  color: inherit;
-}
-
-.contact__mail-link:hover {
-  color: var(--accent-gold);
-}

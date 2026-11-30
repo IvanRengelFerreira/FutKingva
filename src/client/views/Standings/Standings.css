@@ -212,10 +212,3 @@
     width: auto;
   }
 }
-
-/* Nota del criterio de desempate, junto a la leyenda */
-.standings__tiebreak {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-}

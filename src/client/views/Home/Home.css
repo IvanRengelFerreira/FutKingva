@@ -583,33 +583,3 @@ a.home-star:hover {
     line-height: 16px;
   }
 }
-
-/* «Tus favoritos» con sesión: sus equipos favoritos */
-.home-favorites__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-}
-
-.home-favorites__team {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  color: var(--text-primary);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.home-favorites__team:hover {
-  color: var(--accent-gold);
-}
-
-.home-favorites__meta {
-  margin-left: auto;
-  color: var(--text-secondary);
-  font-size: 13px;
-}

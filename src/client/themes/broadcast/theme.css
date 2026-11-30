@@ -8753,7 +8753,7 @@ a.home-star:hover {
 
 .ideal-team-summary__item {
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
 }
 
 .ideal-team-summary__value {

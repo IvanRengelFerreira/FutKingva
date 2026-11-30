@@ -459,19 +459,3 @@
     display: none;
   }
 }
-
-.player-picker__season {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.player-data__entry-reason {
-  display: block;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-style: italic;
-}

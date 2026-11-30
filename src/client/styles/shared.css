@@ -1,0 +1,379 @@
+/*
+ * Estilos compartidos por los cuatro diseños (clásico, Broadcast, Editorial y Scouting).
+ * Cada hoja del cliente se aplica solo al diseño clásico y cada tema tiene su copia en themes/<id>/theme.css
+ * (vite.config.js); esta hoja no: va sin aislar porque solo usa las variables de color del tema activo.
+ * Aquí va lo añadido al validar la app (29/11/2026), para que se vea igual en todos los diseños.
+ */
+
+/* ---- Accesibilidad (global.css) ---- */
+
+/* Texto solo para lectores de pantalla (captions de tablas, etiquetas…): invisible pero accesible (Ivan) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Notificaciones con enlace (Notifications.css) ---- */
+
+.notifications__text--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.notifications__text--link:hover strong {
+  color: var(--accent-gold);
+}
+
+/* ---- 01 · Inicio (Home.css) ---- */
+
+/* «Tus favoritos» con sesión: sus equipos favoritos */
+.home-favorites__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.home-favorites__team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-favorites__team:hover {
+  color: var(--accent-gold);
+}
+
+.home-favorites__meta {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* ---- 04 · Ficha de jugador (PlayerProfile.css) ---- */
+
+.player-matches__legend {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* ---- 05 · Clasificaciones (Standings.css) ---- */
+
+/* Nota del criterio de desempate, junto a la leyenda */
+.standings__tiebreak {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* ---- 09 · Artículo (Article.css) ---- */
+
+/* «Reportar este artículo» (RF8), al final de la columna de lectura */
+.article__report {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.article__report-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.article__report-button:hover {
+  color: var(--text-primary);
+}
+
+.article__report-button:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 4px;
+}
+
+.article__report-sent {
+  color: var(--status-win);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.article-report {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.article-report__title {
+  font-size: 18px;
+}
+
+.article-report__intro {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.article-report__error {
+  color: var(--status-loss);
+  font-size: 14px;
+}
+
+.article-report__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* ---- 12 · Mi perfil (Profile.css) ---- */
+
+/* «Editar perfil»: formulario bajo la cabecera */
+.profile-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin-bottom: 32px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-surface);
+}
+
+.profile-edit__title {
+  font-size: 20px;
+}
+
+.profile-edit__password {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-edit__password legend {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-edit__error {
+  color: var(--status-loss);
+  font-size: 14px;
+}
+
+.profile-edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Pestaña «Artículos guardados» */
+.profile__message:empty {
+  display: none;
+}
+
+.profile__message {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.profile-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-saved__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-saved__item .article-card {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 799px) {
+  .profile-edit {
+    padding: 16px;
+  }
+
+  .profile-saved__item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.profile-hero__notice:empty {
+  display: none;
+}
+
+.profile-notifications__link {
+  color: inherit;
+}
+
+.profile-notifications__link:hover {
+  color: var(--accent-gold);
+}
+
+/* ---- 13 · Búsqueda (SearchResults.css) ---- */
+
+.search-results__empty-tab {
+  padding: 32px 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ---- 16 · Contacto (Contact.css) ---- */
+
+.contact__privacy {
+  margin: -8px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.contact__mail-link {
+  color: inherit;
+}
+
+.contact__mail-link:hover {
+  color: var(--accent-gold);
+}
+
+/* ---- 18 · Editor de artículo (ArticleEditor.css) ---- */
+
+.article-editor__cover-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Aviso bajo las etiquetas («ya está puesta»); vacío no ocupa sitio */
+.article-editor__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.article-editor__hint:empty {
+  display: none;
+}
+
+/* ---- 19 · Actualizar datos (PlayerDataEditor.css) ---- */
+
+.player-picker__season {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.player-data__entry-reason {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* ---- 20 · Administración (AdminDashboard.css) ---- */
+
+/* Pestaña «Mensajes» (16 · Contacto) */
+.admin-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+
+a.admin-action {
+  text-decoration: none;
+}
+
+.admin-message__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-message__subject {
+  font-weight: 700;
+}
+
+.admin-message__date,
+.admin-message__from {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.admin-message__from a {
+  color: var(--accent-gold);
+}
+
+.admin-message__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- También en los temas alternativos ---- */
+
+/* Áreas táctiles de 44 × 44 px (WCAG 2.5.5). Cada tema dibuja el botón a su tamaño (28 o 34 px); una capa
+   invisible centrada amplía la zona que se puede pulsar sin mover el icono ni el diseño del tema. */
+.notifications__bell,
+.mobile-menu__close,
+.navbar__menu-button,
+.navbar__search-link {
+  position: relative;
+}
+
+.notifications__bell::after,
+.mobile-menu__close::after,
+.navbar__menu-button::after,
+.navbar__search-link::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}

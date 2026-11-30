@@ -532,9 +532,3 @@
     padding: 10px 16px;
   }
 }
-
-.article-editor__cover-hint {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
