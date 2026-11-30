@@ -61,7 +61,7 @@ export async function list(req, res) {
     season.id,
     isCurrent,
     onlySquad,
-    toLikePattern(req.query.search ?? req.query.q),
+    toLikePattern(req.query.search || req.query.q), // ?q es un alias (vale también con ?search vacío)
     position,
   );
   const sort = parseSort(req.query.sort);
