@@ -40,7 +40,7 @@ export default function RequireRole({ roles, children }) {
             </>
           )}
           {' · '}
-          <Link to="/acceso" state={{ from: location.pathname + location.search }}>
+          <Link to="/acceso" state={{ from: location.pathname + location.search, switchAccount: true }}>
             Entrar con otra cuenta
           </Link>
         </p>

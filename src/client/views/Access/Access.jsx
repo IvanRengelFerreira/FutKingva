@@ -20,7 +20,7 @@ import { pageTitle } from '../../components/Layout/pageTitles.js';
 // Al entrar o registrarse, el servidor abre la sesión (cookie; sin «Recordarme», dura hasta cerrar el
 // navegador) y se vuelve a la página privada de la que venía (RequireRole) o a Inicio.
 // Los formularios validan antes de enviar con las mismas reglas que el servidor (src/shared/validation/auth.js).
-// Si ya hay sesión, no se enseña el formulario: se vuelve a donde se venía (o a Inicio).
+// Si ya hay sesión, no se enseña el formulario: se vuelve a donde se venía (o a Inicio), salvo al cambiar de cuenta.
 
 const TABS = [
   { id: 'login', label: 'Iniciar sesión' },
@@ -77,7 +77,8 @@ export default function Access() {
     });
   }
 
-  if (user) return <Navigate to={location.state?.from ?? '/'} replace />;
+  // «Entrar con otra cuenta» (RequireRole) llega con switchAccount: ahí sí se enseña el formulario aunque haya sesión
+  if (user && !location.state?.switchAccount) return <Navigate to={location.state?.from ?? '/'} replace />;
 
   return (
     <main className="access">
