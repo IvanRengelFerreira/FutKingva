@@ -30,7 +30,7 @@ export default function EditProfileForm({ profile, onCancel, onSaved }) {
   }
 
   return (
-    <form className="profile-edit" onSubmit={handleSubmit} noValidate>
+    <form id="profile-edit-form" className="profile-edit" onSubmit={handleSubmit} noValidate>
       <h2 className="profile-edit__title">Editar perfil</h2>
       <TextField
         label="Nombre de usuario"

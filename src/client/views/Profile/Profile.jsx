@@ -19,7 +19,12 @@ import SavedArticles from './SavedArticles.jsx';
 import EditProfileForm from './EditProfileForm.jsx';
 import editIcon from '../../assets/icon-edit-gold.svg';
 import logoutIcon from '../../assets/icon-logout-light.svg';
+import { isDemoEmail } from '../../../shared/demoAccounts.js';
 import './Profile.css';
+
+const TAB_IDS = ['favorites', 'comparisons', 'ideal', 'saved', 'notifications'];
+// Una pestaña que no existe (state viejo o mal escrito) abre Favoritos en vez de dejar la sección vacía
+const validTab = (id) => (TAB_IDS.includes(id) ? id : 'favorites');
 
 const ROLE_LABELS = {
   user: 'Usuario registrado',
@@ -40,12 +45,12 @@ export default function Profile() {
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const handleLogout = useLogout();
   const location = useLocation();
-  const [tab, setTab] = useState(location.state?.tab ?? 'favorites');
+  const [tab, setTab] = useState(() => validTab(location.state?.tab));
   // «Ver todas» de la campana estando ya en Mi perfil: cambia la pestaña sin volver a montar la página
   const [lastState, setLastState] = useState(location.state);
   if (location.state !== lastState) {
     setLastState(location.state);
-    if (location.state?.tab) setTab(location.state.tab);
+    if (location.state?.tab) setTab(validTab(location.state.tab));
   }
   const {
     favoriteTeams,
@@ -76,7 +81,8 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [editNotice, setEditNotice] = useState('');
 
-  if (profileLoading || favoritesLoading || comparisonsLoading || idealTeamLoading) {
+  // Al recargar tras «Editar perfil» se sigue viendo la página (solo la primera carga pinta «Cargando…»)
+  if ((profileLoading && !profile) || favoritesLoading || comparisonsLoading || idealTeamLoading) {
     return <LoadingState label="Cargando perfil…" />;
   }
 
@@ -158,18 +164,22 @@ export default function Profile() {
           </div>
         </dl>
         <div className="profile-hero__actions">
-          <button
-            type="button"
-            className="profile__outline-button"
-            aria-expanded={editing}
-            onClick={() => {
-              setEditing(true);
-              setEditNotice('');
-            }}
-          >
-            <img src={editIcon} alt="" width="16" height="16" />
-            Editar perfil
-          </button>
+          {/* Las cuentas de demostración son públicas: no se pueden editar (el servidor también lo impide) */}
+          {!isDemoEmail(user.email) && (
+            <button
+              type="button"
+              className="profile__outline-button"
+              aria-expanded={editing}
+              aria-controls="profile-edit-form"
+              onClick={() => {
+                setEditing(true);
+                setEditNotice('');
+              }}
+            >
+              <img src={editIcon} alt="" width="16" height="16" />
+              Editar perfil
+            </button>
+          )}
           <button type="button" className="profile__dark-button" onClick={handleLogout}>
             <img src={logoutIcon} alt="" width="16" height="16" />
             Cerrar sesión
