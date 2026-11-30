@@ -13,9 +13,17 @@ export default function ConnectionBanner() {
   useEffect(() => {
     let timer = null;
     const update = (connected) => {
-      clearTimeout(timer);
-      if (connected) setDown(false);
-      else timer = setTimeout(() => setDown(!isConnected()), DELAY_MS);
+      if (connected) {
+        clearTimeout(timer);
+        timer = null;
+        setDown(false);
+      } else if (timer == null) {
+        // Cada reintento fallido vuelve a avisar: el temporizador no se reinicia (si no, el aviso no salía nunca)
+        timer = setTimeout(() => {
+          timer = null;
+          setDown(!isConnected());
+        }, DELAY_MS);
+      }
     };
     const off = onConnectionChange(update);
     return () => {
