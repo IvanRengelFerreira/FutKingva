@@ -68,7 +68,7 @@ async function fetchMatchWithRetry(fmMatchId, failures) {
   return { rows: null, requests: MAX_FETCH_RETRIES + 1 };
 }
 
-async function loadReferenceData() {
+export async function loadReferenceData() {
   const [teams, players, seasonClubs, appClubs] = await Promise.all([
     prisma.teams.findMany({ select: { id: true, fd_id: true, tm_id: true, fm_id: true } }),
     prisma.players.findMany({

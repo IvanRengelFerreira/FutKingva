@@ -175,7 +175,7 @@ function partitionChanges(seasonId, entries, existingByKey, isCurrentSeason) {
   return { toCreate, toUpdate };
 }
 
-async function loadReferenceData(dryRun) {
+export async function loadReferenceData(dryRun) {
   // En --dry-run evitamos pedir `fm_id` para que pueda probarse antes de aplicar la migración
   const teamSelect = { id: true, fd_id: true, tm_id: true, ...(!dryRun && { fm_id: true }) };
   const playerSelect = {

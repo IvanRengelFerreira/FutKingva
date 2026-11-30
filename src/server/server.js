@@ -7,6 +7,7 @@ import { sessionStore } from './middleware/session.js';
 import { closeRealtime, createRealtime } from './realtime/socket.js';
 import { resumeSimulator, stopSimulator } from './realtime/matchSimulator.js';
 import { startSyncScheduler, stopSyncScheduler } from './sync/scheduler.js';
+import { startFotmobDaily, stopFotmobDaily } from './sync/fotmobDaily.js';
 
 const app = createApp();
 const server = app.listen(config.port, () => {
@@ -21,6 +22,8 @@ resumeSimulator().catch((error) => {
 });
 // Datos reales al día sin pulsar ningún botón (RF6): partidos, clasificación y avisos
 startSyncScheduler();
+// Estadísticas avanzadas, valoraciones y árbitros de FotMob, una vez al día
+startFotmobDaily();
 
 // Cierre ordenado: para el simulador, cierra las conexiones en directo, deja de aceptar peticiones,
 // termina las que hay y cierra Prisma y las sesiones
@@ -32,6 +35,7 @@ async function shutdown(reason, exitCode = 0) {
   const force = setTimeout(() => process.exit(exitCode || 1), 5000).unref();
   const simulatorStopped = stopSimulator(); // El reloj se para ya; el minuto en marcha termina solo
   const syncStopped = stopSyncScheduler(); // Igual con la sincronización que esté a medias
+  stopFotmobDaily(); // La importación de FotMob no se espera (puede durar minutos): no empieza otro paso
   closeRealtime();
   server.close(async () => {
     try {

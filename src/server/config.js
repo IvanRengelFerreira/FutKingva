@@ -52,4 +52,6 @@ export const config = {
   // Solo funciona con FOOTBALL_ORG_API; sin token, la web va con los datos que ya tiene la BD.
   syncIntervalMinutes: readNonNegative('SYNC_INTERVAL_MINUTES', 10),
   footballDataToken: process.env.FOOTBALL_ORG_API || '',
+  // Importación de FotMob (estadísticas avanzadas, valoraciones y árbitros): horas entre una y otra. 0 la apaga.
+  fotmobSyncHours: readNonNegative('FOTMOB_SYNC_HOURS', 24),
 };

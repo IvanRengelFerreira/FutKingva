@@ -27,8 +27,8 @@ Contacto · Panel de editor · Editor de artículo · Actualizar datos · Admini
 
 Los datos son reales: salen de [football-data.org](https://www.football-data.org) (partidos, clasificación y
 goleadores) y de FotMob (estadísticas avanzadas, valoraciones, árbitros y retratos). Con un token de football-data,
-el servidor los actualiza solo cada pocos minutos. Por ahora solo hay datos de LaLiga: las demás ligas salen como
-«Próximamente».
+el servidor actualiza los partidos y la clasificación cada pocos minutos; lo de FotMob lo importa una vez al día
+(no necesita clave). Por ahora solo hay datos de LaLiga: las demás ligas salen como «Próximamente».
 
 ## Arquitectura
 
@@ -110,6 +110,7 @@ fútbol si la base de datos está vacía) → `seed` (cuentas de prueba y, si no
 | `DB_PORT`               | Puerto de PostgreSQL en tu ordenador (solo se abre en `127.0.0.1`). Cámbialo si ya tienes otro PostgreSQL.                                                       | `5432`      |
 | `FOOTBALL_ORG_API`      | Token de football-data.org (gratis). Con él, los datos se actualizan solos y funcionan los botones de sincronización. Sin él, la web usa los datos que ya tiene. | vacío       |
 | `SYNC_INTERVAL_MINUTES` | Minutos entre sincronizaciones automáticas (`0` la apaga).                                                                                                       | `10`        |
+| `FOTMOB_SYNC_HOURS`     | Horas entre importaciones de FotMob (estadísticas avanzadas, valoraciones y árbitros de la temporada actual; `0` la apaga).                                      | `24`        |
 | `SIMULATOR_TICK_MS`     | Milisegundos que dura cada minuto de un partido simulado (Administración).                                                                                       | `3000`      |
 
 ### Si algo falla
