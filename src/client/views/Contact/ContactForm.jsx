@@ -23,6 +23,12 @@ export default function ContactForm({ sent, onSent, onChange }) {
   const { user } = useSession();
   // Con sesión, nombre y correo ya vienen puestos (se pueden cambiar)
   const [form, setForm] = useState(() => (user ? { ...EMPTY_FORM, name: user.name, email: user.email } : EMPTY_FORM));
+  // Al recargar la página, la sesión llega después del primer render: se rellenan si siguen vacíos
+  const [filledFor, setFilledFor] = useState(user?.id ?? null);
+  if (user && filledFor !== user.id) {
+    setFilledFor(user.id);
+    setForm((current) => ({ ...current, name: current.name || user.name, email: current.email || user.email }));
+  }
   const { submitted, sending, serverFields, message, clearServerError, submit } = useFormSubmit();
 
   const errors = validateContact(form);
@@ -91,10 +97,7 @@ export default function ContactForm({ sent, onSent, onChange }) {
       >
         Acepto la política de privacidad
       </Checkbox>
-      <p className="contact__privacy">
-        Política de privacidad: tu nombre y tu correo solo se usan para responderte. El mensaje lo lee el equipo de
-        administración de FutKingva y se borra cuando se atiende; no se comparte con nadie.
-      </p>
+      <p className="contact__privacy">Tu nombre y tu correo solo se usan para responderte.</p>
 
       <FieldError>{message}</FieldError>
       <div className="contact__actions">
