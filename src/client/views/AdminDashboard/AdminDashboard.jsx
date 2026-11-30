@@ -9,6 +9,7 @@ import useErrorNotice from '../../hooks/useErrorNotice.js';
 import { useApi } from '../../services/useApi.js';
 import UsersPanel from './UsersPanel.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
+import HiddenArticlesPanel from './HiddenArticlesPanel.jsx';
 import MessagesPanel from './MessagesPanel.jsx';
 import SyncPanel from './SyncPanel.jsx';
 import SimulatorPanel from './SimulatorPanel.jsx';
@@ -78,6 +79,7 @@ export default function AdminDashboard() {
         </>
       ),
     },
+    { id: 'hidden', label: 'Ocultos' },
     {
       id: 'messages',
       label: (
@@ -95,6 +97,7 @@ export default function AdminDashboard() {
   const panels = {
     users: <UsersPanel onStatsChange={reloadStats} />,
     moderation: <ReportsPanel onStatsChange={reloadStats} />,
+    hidden: <HiddenArticlesPanel onStatsChange={reloadStats} />,
     messages: <MessagesPanel onStatsChange={reloadStats} />,
   };
 

@@ -1,7 +1,8 @@
 // Artículos de los editores (RF7). Responsable: Carlota.
 //   Públicas (08 · Análisis y 09 · Artículo)
 //     GET    /api/articles?category=&q=&excludeFeatured=&limit=&offset= → publicados (y el destacado aparte)
-//     GET    /api/articles/:id              → artículo publicado completo; suma una visita del día
+//     GET    /api/articles/:id              → artículo publicado completo; suma una visita del día. Uno oculto por
+//                                              moderación solo lo ven su autor y los administradores (sin visita)
 //   Solo editores, y solo sus artículos (17 · Panel de editor y 18 · Editor de artículo)
 //     GET    /api/articles/mine?status=&q=&limit=&offset= → «Mis artículos» con los indicadores
 //     GET    /api/articles/:id/edit         → artículo propio en cualquier estado, para editarlo
@@ -9,7 +10,8 @@
 //     PATCH  /api/articles/:id              → guardar (se envía el artículo entero, como al crear)
 //     DELETE /api/articles/:id              → eliminar (204); no si tiene denuncias (409)
 //
-// Estado en la API: 'draft' (DRAFT) · 'scheduled' (PUBLISHED con fecha futura) · 'published'.
+// Estado en la API: 'draft' (DRAFT) · 'scheduled' (PUBLISHED con fecha futura) · 'published' ·
+// 'hidden' (HIDDEN: un administrador aceptó un reporte; el autor ya no puede editarlo ni volver a publicarlo).
 // Visitas: solo en article_daily_views (una fila por artículo y día, hora de Madrid). Se suman sin
 // tocar `articles`, para que el trigger no cambie updated_at con cada lectura.
 // Formato del cuerpo y de la portada: shared/validation/article.js.
@@ -26,7 +28,7 @@ import { CATEGORIES, FEATURED_TAG, readingMinutes } from '../../shared/validatio
 
 const RELATED_COUNT = 3;
 const TIME_ZONE = 'Europe/Madrid';
-const STATUS_FILTERS = ['draft', 'scheduled', 'published'];
+const STATUS_FILTERS = ['draft', 'scheduled', 'published', 'hidden'];
 
 const ARTICLE_FIELDS = {
   id: true,
@@ -77,10 +79,15 @@ export async function list(req, res) {
 /** GET /api/articles/:id (suma una visita) */
 export async function detail(req, res) {
   const id = readId(req.params.id, 'id del artículo');
-  const article = await prisma.articles.findFirst({ where: { id, ...publishedNow() }, select: ARTICLE_FIELDS });
-  if (!article) throw AppError.notFound('No existe ese artículo');
+  const article = await prisma.articles.findFirst({
+    where: { id, OR: [publishedNow(), { status: 'HIDDEN' }] },
+    select: ARTICLE_FIELDS,
+  });
+  // Oculto por moderación: para los demás es como si no existiera
+  const hidden = article?.status === 'HIDDEN';
+  if (!article || (hidden && !canSeeHidden(req.user, article))) throw AppError.notFound('No existe ese artículo');
 
-  await countVisit(article.id);
+  if (!hidden) await countVisit(article.id);
   const [refs, related, saved] = await Promise.all([
     loadRefs([article]),
     findRelated(article),
@@ -152,11 +159,17 @@ export async function create(req, res) {
 /** PATCH /api/articles/:id */
 export async function update(req, res) {
   const current = await findOwnArticle(req);
-  const article = await prisma.articles.update({
-    where: { id: current.id },
+  // Si se pudiera guardar, publication() lo volvería a publicar sin pasar por moderación. El where con status
+  // cubre también que un administrador lo oculte entre la lectura y el guardado.
+  const hiddenError = () =>
+    AppError.conflict('Un administrador ha ocultado este artículo tras un reporte: ya no se puede editar');
+  if (current.status === 'HIDDEN') throw hiddenError();
+  const { count } = await prisma.articles.updateMany({
+    where: { id: current.id, status: { not: 'HIDDEN' } },
     data: articleData(req.body, current),
-    select: ARTICLE_FIELDS,
   });
+  if (count === 0) throw hiddenError();
+  const article = await prisma.articles.findUnique({ where: { id: current.id }, select: ARTICLE_FIELDS });
   res.json(await editorArticle(article));
 }
 
@@ -166,7 +179,11 @@ export async function remove(req, res) {
   // reports.article_id lleva ON DELETE CASCADE: borrar el artículo borraría su historial de moderación
   const reports = await prisma.reports.count({ where: { article_id: article.id } });
   if (reports > 0) {
-    throw AppError.conflict('Este artículo tiene denuncias: pásalo a borrador en vez de eliminarlo');
+    throw AppError.conflict(
+      article.status === 'HIDDEN'
+        ? 'Este artículo está oculto por moderación: se conserva con sus reportes'
+        : 'Este artículo tiene denuncias: pásalo a borrador en vez de eliminarlo',
+    );
   }
   await prisma.articles.delete({ where: { id: article.id } });
   res.status(204).end();
@@ -195,6 +212,11 @@ function readStatusFilter(value) {
 // Publicado y con la fecha ya pasada (un programado no se ve hasta su hora)
 function publishedNow() {
   return { status: 'PUBLISHED', published_at: { lte: new Date() } };
+}
+
+// Un artículo oculto solo lo ven su autor y los administradores
+function canSeeHidden(user, article) {
+  return Boolean(user) && (user.role === 'admin' || user.id === article.author_id);
 }
 
 // El último publicado con la etiqueta «Destacado» (el grande de Análisis)
@@ -283,6 +305,7 @@ async function editorStats(authorId, rows, now) {
     published: count('published'),
     scheduled: count('scheduled'),
     drafts: count('draft'),
+    hidden: count('hidden'),
     views: views.total,
     monthViews: views.month,
     previousMonthViews: views.previous_month,
@@ -362,6 +385,7 @@ export async function publishedCards(ids) {
 
 function statusOf(article, now = new Date()) {
   if (article.status === 'DRAFT') return 'draft';
+  if (article.status === 'HIDDEN') return 'hidden';
   return article.published_at > now ? 'scheduled' : 'published';
 }
 

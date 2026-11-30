@@ -59,6 +59,18 @@ function ExistingArticle({ articleId }) {
       </section>
     );
   }
+  // Oculto por un administrador tras un reporte: el servidor no deja guardarlo (409), así que ni se abre
+  if (data.status === 'hidden') {
+    return (
+      <section className="page article-editor">
+        <RoleNotice role="editor" />
+        <ErrorState
+          error={{ message: 'Un administrador lo ha ocultado tras un reporte: ya no se puede editar ni publicar.' }}
+          title="Este artículo está oculto"
+        />
+      </section>
+    );
+  }
   return <EditorForm article={data} />;
 }
 

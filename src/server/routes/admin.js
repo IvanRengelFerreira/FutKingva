@@ -1,4 +1,4 @@
-// Rutas de 20 · Panel de administración (RF8): usuarios, reportes y mensajes de contacto.
+// Rutas de 20 · Panel de administración (RF8): usuarios, reportes, artículos ocultos y mensajes de contacto.
 // Todas exigen rol de administrador.
 
 import { Router } from 'express';
@@ -15,5 +15,7 @@ adminRouter.patch('/users/:id', requireRole('admin'), validate(validateAdminUser
 adminRouter.delete('/users/:id', requireRole('admin'), admin.deleteUser);
 adminRouter.get('/reports', requireRole('admin'), admin.listReports);
 adminRouter.patch('/reports/:id', requireRole('admin'), validate(validateReportAction), admin.resolveReport);
+adminRouter.get('/articles/hidden', requireRole('admin'), admin.listHiddenArticles);
+adminRouter.patch('/articles/:id/restore', requireRole('admin'), admin.restoreArticle);
 adminRouter.get('/messages', requireRole('admin'), contactMessages.list);
 adminRouter.delete('/messages/:id', requireRole('admin'), contactMessages.remove);

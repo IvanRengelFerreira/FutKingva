@@ -518,6 +518,7 @@ model users {
 enum article_status {
   DRAFT
   PUBLISHED
+  HIDDEN
 }
 
 enum data_source {

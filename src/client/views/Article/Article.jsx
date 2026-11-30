@@ -23,6 +23,7 @@ import './Article.css';
 // 09 · Artículo: un análisis completo en columna de lectura, con sus relacionados al final (GET /api/articles/:id).
 // Se llega desde las tarjetas de Análisis (08): /analisis/<id del artículo>.
 // Solo se ven los artículos publicados; si el id no existe, es un borrador o está programado, «Página no encontrada».
+// Uno oculto por moderación solo lo ven su autor y los administradores, con un aviso y sin Guardar ni Reportar.
 // «Guardar» lo guarda en la cuenta (PUT/DELETE /api/me/saved-articles/:id) y se ve en 12 · Mi perfil.
 // «Reportar este artículo» (RF8) manda el motivo al panel de moderación de 20 · Administración.
 // Sin sesión, los dos llevan a Acceso y, al entrar, se vuelve a este artículo.
@@ -75,6 +76,7 @@ function ArticleView({ article }) {
   const authorName = article.author?.name ?? 'Redacción';
   const date = article.publishedAt;
   const minutes = article.readingMinutes;
+  const hidden = article.status === 'hidden';
 
   // El aviso («Enlace copiado», «Guardado»…) desaparece solo a los 2,5 segundos
   useEffect(() => {
@@ -111,6 +113,12 @@ function ArticleView({ article }) {
           items={[{ label: 'Análisis', to: '/analisis' }, { label: article.category }, { label: article.title }]}
         />
 
+        {hidden && (
+          <p className="article__hidden-notice" role="status">
+            Oculto por moderación tras un reporte: solo lo ven su autor y los administradores.
+          </p>
+        )}
+
         <header className="article__header">
           <Tag category={article.category} />
           <h1 className="article__title">{article.title}</h1>
@@ -139,14 +147,16 @@ function ArticleView({ article }) {
             <span className="article__share-message" role="status">
               {message}
             </span>
-            <button
-              type="button"
-              className={`article__action article__action--bookmark${saved ? ' article__action--active' : ''}`}
-              aria-label={saved ? 'Quitar de guardados' : 'Guardar artículo'}
-              aria-pressed={saved}
-              title={user ? (saved ? 'Guardado' : 'Guardar') : 'Inicia sesión para guardar'}
-              onClick={toggleSaved}
-            />
+            {!hidden && (
+              <button
+                type="button"
+                className={`article__action article__action--bookmark${saved ? ' article__action--active' : ''}`}
+                aria-label={saved ? 'Quitar de guardados' : 'Guardar artículo'}
+                aria-pressed={saved}
+                title={user ? (saved ? 'Guardado' : 'Guardar') : 'Inicia sesión para guardar'}
+                onClick={toggleSaved}
+              />
+            )}
             <button
               type="button"
               className="article__action article__action--share"
@@ -163,25 +173,31 @@ function ArticleView({ article }) {
           <Block key={index} block={block} refs={refs} />
         ))}
 
-        <footer className="article__report">
-          {report === 'open' && (
-            <ReportForm articleId={article.id} onCancel={() => setReport('closed')} onSent={() => setReport('sent')} />
-          )}
-          {report === 'sent' && (
-            <p className="article__report-sent" role="status">
-              Gracias. Hemos recibido tu reporte y el equipo de moderación lo revisará.
-            </p>
-          )}
-          {report === 'closed' && (
-            <button
-              type="button"
-              className="article__report-button"
-              onClick={() => (user ? setReport('open') : goToLogin())}
-            >
-              Reportar este artículo
-            </button>
-          )}
-        </footer>
+        {!hidden && (
+          <footer className="article__report">
+            {report === 'open' && (
+              <ReportForm
+                articleId={article.id}
+                onCancel={() => setReport('closed')}
+                onSent={() => setReport('sent')}
+              />
+            )}
+            {report === 'sent' && (
+              <p className="article__report-sent" role="status">
+                Gracias. Hemos recibido tu reporte y el equipo de moderación lo revisará.
+              </p>
+            )}
+            {report === 'closed' && (
+              <button
+                type="button"
+                className="article__report-button"
+                onClick={() => (user ? setReport('open') : goToLogin())}
+              >
+                Reportar este artículo
+              </button>
+            )}
+          </footer>
+        )}
       </div>
 
       {article.related.length > 0 && (

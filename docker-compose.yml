@@ -37,7 +37,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Aplica las migraciones de Prisma (una sola: prisma/migrations/0_init) y termina
+  # Aplica las migraciones de Prisma (prisma/migrations: 0_init y las posteriores) y termina
   migrate:
     build: .
     image: futkingva-app

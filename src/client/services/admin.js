@@ -18,9 +18,15 @@ export const deleteAdminUser = (id) => apiFetch(`/admin/users/${id}`, { method: 
 /** Listado paginado de reportes (?status, ?limit, ?offset) */
 export const getAdminReports = (query, options) => apiFetch('/admin/reports', { ...options, query });
 
-/** Resuelve un reporte pendiente: action = 'dismiss' (aprobar) | 'remove' (retirar a borrador) */
+/** Resuelve un reporte pendiente: action = 'dismiss' (descartar) | 'remove' (aceptar y ocultar el artículo) */
 export const resolveAdminReport = (id, action) =>
   apiFetch(`/admin/reports/${id}`, { method: 'PATCH', body: { action } });
+
+/** Artículos ocultos por moderación (?limit, ?offset) */
+export const getHiddenArticles = (query, options) => apiFetch('/admin/articles/hidden', { ...options, query });
+
+/** Vuelve a publicar un artículo oculto → { status: 'published' | 'draft' } (si se ocultó siendo borrador) */
+export const restoreHiddenArticle = (id) => apiFetch(`/admin/articles/${id}/restore`, { method: 'PATCH' });
 
 /** Mensajes de 16 · Contacto, los más recientes primero (?limit, ?offset) */
 export const getAdminMessages = (query, options) => apiFetch('/admin/messages', { ...options, query });

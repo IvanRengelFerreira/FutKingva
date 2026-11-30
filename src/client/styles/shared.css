@@ -377,3 +377,24 @@ a.admin-action {
   height: 44px;
   transform: translate(-50%, -50%);
 }
+
+/* 09 · Artículo oculto por moderación: aviso para su autor y los administradores */
+.article__hidden-notice {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--status-loss);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+/* 20 · Moderación: el título del artículo reportado enlaza a él */
+.admin-report__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-report__link:hover {
+  color: var(--accent-gold);
+}

@@ -33,6 +33,7 @@ const STATUS_FILTER = [
   { value: 'published', label: 'Publicado' },
   { value: 'scheduled', label: 'Programado' },
   { value: 'draft', label: 'Borrador' },
+  { value: 'hidden', label: 'Oculto' },
 ];
 
 export default function EditorDashboard() {
