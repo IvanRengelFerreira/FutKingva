@@ -108,6 +108,13 @@ jobs:
           set -euo pipefail
           cd ~/FutKingva
 
+          # Sin .env o sin SESSION_SECRET, docker compose falla con un mensaje poco claro: se dice aquí
+          if ! grep -Eq '^SESSION_SECRET=.+' .env 2>/dev/null; then
+            echo "::error::Falta ~/FutKingva/.env con SESSION_SECRET en la instancia (ver README, Despliegue)"
+            exit 1
+          fi
+          grep -Eq '^FOOTBALL_ORG_API=.+' .env || echo "::warning::Sin FOOTBALL_ORG_API: la sincronización automática queda apagada"
+
           # El clon solo aporta docker-compose*.yml y los datos de fútbol (src/server/db); el código va en la imagen
           git fetch --quiet origin "$APP_TAG"
           git checkout --quiet --force --detach FETCH_HEAD
