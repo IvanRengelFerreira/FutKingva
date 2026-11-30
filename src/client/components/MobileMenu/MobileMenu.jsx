@@ -53,12 +53,16 @@ export default function MobileMenu({ open, onClose, user = null }) {
     function keepFocusInside(e) {
       const drawer = document.getElementById('mobile-menu');
       const focusable = drawer?.querySelectorAll(
-        'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])',
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), [tabindex]:not([tabindex="-1"])',
       );
       if (!focusable?.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      // Foco fuera del cajón (p. ej. en body tras un clic en una zona vacía): vuelve dentro
+      if (!drawer.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {
