@@ -142,7 +142,7 @@ function sha256(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
-// Lo que dice Prisma al terminar: tiene que ser «Database schema is up to date!»
+// Lo que dice Prisma al terminar: al día, o con las migraciones posteriores a 0_init pendientes (las aplica db:migrate)
 function printStatus() {
   spawnSync('npx', ['--no-install', 'prisma', 'migrate', 'status'], { stdio: 'inherit', shell: true });
 }

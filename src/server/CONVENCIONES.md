@@ -176,7 +176,7 @@ Nunca a mano. Una migración nueva, **una persona a la vez** y avisando al resto
 4. `npx prisma migrate dev` para aplicarla y `git add` de la carpeta nueva de `prisma/migrations/`.
 5. Los demás, después de `git pull`: `npm run db:migrate` y `npm run db:generate`.
 
-Hasta el 28/11/2026 había 6 migraciones; ahora solo `0_init` (ver su cabecera). El CLI de Prisma está instalado en el proyecto (`npm install`), en la versión exacta 7.10.1: `npx prisma` usa esa.
+Hasta el 28/11/2026 había 6 migraciones; se unificaron en `0_init` (ver su cabecera). Después: `20261130120000_article_hidden` (estado `HIDDEN` de los artículos). Un `ALTER TYPE … ADD VALUE` va solo en su migración: PostgreSQL no deja usar el valor nuevo en la misma transacción. El CLI de Prisma está instalado en el proyecto (`npm install`), en la versión exacta 7.10.1: `npx prisma` usa esa.
 
 ## 8. Código limpio
 
