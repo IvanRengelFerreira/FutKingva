@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import StandingsTable from '../../components/StandingsTable/StandingsTable.jsx';
 import Select from '../../components/Select/Select.jsx';
 import LoadingState from '../../components/LoadingState/LoadingState.jsx';
@@ -8,6 +8,7 @@ import { useApi } from '../../services/useApi.js';
 import { getStandings } from '../../services/standings.js';
 import { timeAgo } from '../../services/format.js';
 import { onEvent } from '../../services/realtime.js';
+import { isSeasonError } from '../../utils/season.js';
 import clockIcon from '../../assets/icon-clock.svg';
 import './Standings.css';
 
@@ -148,6 +149,17 @@ function ComingSoon({ leagueName, onBack }) {
 // Tabla de LaLiga: cargando, error, sin datos o la clasificación de la temporada elegida
 function LaLigaTable({ data, error, loading, reload }) {
   if (loading && !data) return <LoadingState label="Cargando clasificación…" />;
+  // ?season=1999 o ?season=abc: lo mismo que en las fichas, con un enlace a la temporada actual
+  if (isSeasonError(error)) {
+    return (
+      <div className="standings__empty">
+        <p className="standings__empty-title">No tenemos datos de esa temporada</p>
+        <p className="standings__empty-text">
+          La dirección pide una temporada que no está en FutKingva. <Link to="/clasificaciones">Ver la actual</Link>
+        </p>
+      </div>
+    );
+  }
   if (error) return <ErrorState error={error} title="No se ha podido cargar la clasificación" onRetry={reload} />;
   if (!data.table.length) {
     return (
