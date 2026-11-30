@@ -7,12 +7,12 @@ const NOTICES = {
   editor: {
     icon: editIcon,
     text: 'Zona de editor',
-    detail: ' · solo visible para usuarios con rol editor (RF7)',
+    detail: ' · solo visible para usuarios con rol editor',
   },
   admin: {
     icon: shieldIcon,
     text: 'Zona de administración',
-    detail: ' · solo visible para el rol administrador (RF8)',
+    detail: ' · solo visible para el rol administrador',
   },
 };
 

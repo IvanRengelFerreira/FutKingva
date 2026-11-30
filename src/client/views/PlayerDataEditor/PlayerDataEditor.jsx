@@ -53,9 +53,7 @@ export default function PlayerDataEditor() {
 
       <header className="page-header">
         <div className="page-header__text">
-          <p className="page-header__eyebrow">
-            Zona de editor<span className="player-data__more"> · RF11</span>
-          </p>
+          <p className="page-header__eyebrow">Zona de editor</p>
           <h1 className="page-header__title">Actualizar datos de jugadores</h1>
           <p className="page-header__subtitle player-data__more">
             Corrige o completa las estadísticas recibidas del proveedor de datos.
