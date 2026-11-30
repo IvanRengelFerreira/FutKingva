@@ -7,7 +7,7 @@ import Crest from '../../components/Crest/Crest.jsx';
 import FieldError from '../../components/FieldError/FieldError.jsx';
 import { useFormSubmit } from '../../services/useFormSubmit.js';
 import { savePlayerData } from '../../services/playerData.js';
-import { fieldLabel, validatePlayerData, validateStatsConsistency } from '../../../shared/validation/playerData.js';
+import { fieldLabel, newInconsistencies, validatePlayerData } from '../../../shared/validation/playerData.js';
 import saveIcon from '../../assets/icon-save.svg';
 import {
   FORM_FIELDS,
@@ -38,7 +38,7 @@ export default function PlayerDataForm({ initialData, onDirtyChange, onSaved }) 
   const payload = { values: toPayload(values, changedFields), reason };
   // Cada cifra en su rango y, además, que cuadren entre sí tal como quedarían (mismas reglas que el servidor)
   const errors = changedFields.length
-    ? { ...validateStatsConsistency({ ...data.stats, ...payload.values }), ...validatePlayerData(payload) }
+    ? { ...newInconsistencies(data.stats, { ...data.stats, ...payload.values }), ...validatePlayerData(payload) }
     : {};
   const shown = (field) => (submitted ? errors[field] : null) ?? serverFields[field] ?? null;
 

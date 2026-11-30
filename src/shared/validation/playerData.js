@@ -118,3 +118,12 @@ export function validateStatsConsistency(stats = {}) {
     redCards: redCards > matches ? `${withMatches} no puede tener más de ${matches}` : null,
   });
 }
+
+/**
+ * Lo que deja de cuadrar por este cambio: los fallos de validateStatsConsistency(after) que no estaban ya en
+ * before. Una fila que ya venía incoherente (p. ej. de la sincronización) no impide corregir otro dato.
+ */
+export function newInconsistencies(before = {}, after = {}) {
+  const previous = validateStatsConsistency(before);
+  return Object.fromEntries(Object.entries(validateStatsConsistency(after)).filter(([key]) => !previous[key]));
+}
