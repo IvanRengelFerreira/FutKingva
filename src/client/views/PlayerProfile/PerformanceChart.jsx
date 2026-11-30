@@ -5,10 +5,11 @@ import { formatNumber } from './format.js';
 const DESKTOP_BARS_COUNT = 10;
 const MOBILE_BARS_COUNT = 8;
 
-// Color de la barra: la última jornada en oro fuerte, las notas ≥ 8 en oro suave y el resto en verde
+// Color de la barra, como dice la leyenda: notas ≥ 8 en oro (la última jornada, en oro fuerte) y el resto en verde.
+// Una última jornada < 8 va en verde: si no, la leyenda mentiría
 function barTone(value, isLast) {
-  if (isLast) return 'gold';
-  return value >= 8 ? 'gold-soft' : 'win';
+  if (value < 8) return 'win';
+  return isLast ? 'gold' : 'gold-soft';
 }
 
 // Rendimiento por jornada: valoración del jugador en las últimas jornadas con nota de la temporada elegida
