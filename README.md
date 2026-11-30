@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/client/assets/favicon.svg" alt="Logo de FutKingva: hexágono blanco con balón y corona dorada" width="120">
+</p>
+
 # FutKingva
 
 **FutKingva** («Football Stats») es una web de estadísticas de fútbol para quien quiere entender los datos de cada
@@ -19,7 +23,7 @@ Proyecto de la asignatura **Sistemas Web I** (Grado en Ingeniería de Sistemas d
 | **Visitante**          | Consultar Inicio (partidos en juego, resultados, clasificación rápida), equipos, jugadores, clasificaciones, árbitros y análisis; buscar por nombre; escribir desde Contacto; registrarse.                                                                                                               |
 | **Usuario registrado** | Todo lo anterior y además: seguir equipos y jugadores (favoritos), comparar de 2 a 4 jugadores y guardar la comparativa, montar su equipo ideal, guardar artículos, reportar un artículo, editar su perfil y recibir avisos en directo (goles, inicio y final de los partidos de los equipos que sigue). |
 | **Editor**             | Publicar, programar y editar sus análisis (panel de editor) y corregir los datos de los jugadores.                                                                                                                                                                                                       |
-| **Administrador**      | Gestionar usuarios (rol, bloqueo, baja), moderar los artículos reportados, leer los mensajes de Contacto, lanzar la sincronización de datos y simular partidos en directo para la demo.                                                                                                                  |
+| **Administrador**      | Gestionar usuarios (rol, bloqueo, baja), moderar los artículos reportados (aceptar un reporte oculta el artículo; la pestaña «Ocultos» deja volver a publicarlo), leer los mensajes de Contacto, lanzar la sincronización de datos y simular partidos en directo para la demo.                           |
 
 Páginas (20): Inicio · Equipos y jugadores · Ficha de equipo · Ficha de jugador · Clasificaciones · Árbitros · Ficha de
 árbitro · Análisis · Artículo · Comparador · Mi equipo ideal · Mi perfil · Búsqueda · Acceso · Sobre nosotros ·

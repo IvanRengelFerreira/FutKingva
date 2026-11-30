@@ -16,18 +16,20 @@ Los datos de fútbol vienen en el repositorio (`db/football-data.dump`): no hace
 ## ¿Ya tenías la base de datos de antes del 28/11/2026?
 
 El 28/11 las 6 migraciones se unificaron en una sola (`prisma/migrations/0_init`). Tu base de datos tiene
-registradas las 6 antiguas y hay que decirle a Prisma que ahora solo existe `0_init`. **Los datos no se tocan.**
+registradas las 6 antiguas y hay que decirle a Prisma que ahora existe `0_init` en su lugar. **Los datos no se tocan.**
 Una sola vez, dentro de `src/server`:
 
 ```powershell
 git pull
 npm install
 npm run db:baseline
+npm run db:migrate
 npm run db:generate
 ```
 
-`db:baseline` termina diciendo **`Database schema is up to date!`**. Si dice que el registro «no es el esperado»,
-no ha cambiado nada: avisa a Ivan. ⚠ No ejecutes `migrate dev` ni `migrate reset` antes de esto: propondrían
+`db:baseline` termina mostrando el estado de las migraciones (puede decir que falta alguna posterior a `0_init`:
+la aplica el `db:migrate` de después, que acaba con **`All migrations have been successfully applied`** o
+**`No pending migrations to apply`**). Si dice que el registro «no es el esperado», no ha cambiado nada: avisa a Ivan. ⚠ No ejecutes `migrate dev` ni `migrate reset` antes de esto: propondrían
 borrar la base de datos.
 
 ## Primera vez
@@ -84,7 +86,7 @@ npm run db:migrate
 npm run db:generate
 ```
 
-`db:migrate` crea las 28 tablas vacías (la migración única `0_init`). `db:generate` crea el cliente de Prisma
+`db:migrate` crea las 28 tablas vacías (`0_init`) y aplica las migraciones posteriores. `db:generate` crea el cliente de Prisma
 en `generated/` (no está en git).
 
 ### 6. Cargar los datos de fútbol
@@ -163,13 +165,13 @@ npm run db:generate
 
 ## Comandos de la base de datos
 
-| Comando                     | Qué hace                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| `npm run db:migrate`        | Aplica las migraciones pendientes (`prisma migrate deploy`).                      |
-| `npm run db:generate`       | Genera el cliente de Prisma en `generated/`.                                      |
-| `npm run db:load-data`      | Carga los datos de fútbol de `db/football-data.dump` si la BD está vacía.         |
-| `npm run db:baseline`       | Una vez: pasa una BD de antes del 28/11 a la migración única (no toca los datos). |
-| `npx prisma migrate status` | Dice si la BD está al día.                                                        |
+| Comando                     | Qué hace                                                                  |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `npm run db:migrate`        | Aplica las migraciones pendientes (`prisma migrate deploy`).              |
+| `npm run db:generate`       | Genera el cliente de Prisma en `generated/`.                              |
+| `npm run db:load-data`      | Carga los datos de fútbol de `db/football-data.dump` si la BD está vacía. |
+| `npm run db:baseline`       | Una vez: pasa una BD de antes del 28/11 a `0_init` (no toca los datos).   |
+| `npx prisma migrate status` | Dice si la BD está al día.                                                |
 
 ## Si algo falla
 
@@ -194,6 +196,67 @@ docker compose up -d --wait db
 ```
 
 Y repetir los pasos 5, 6 y 7.
+
+## Datos de fútbol
+
+### El volcado (`db/football-data.dump`)
+
+Datos reales de LaLiga de la 2012/13 a la 2026/27 (congelados el 28/11/2026), solo de las 13 tablas de fútbol
+(`competitions`, `seasons`, `teams`, `season_teams`, `players`, `referees`, `matches`, `match_events`,
+`appearances`, `player_season_stats`, `referee_season_stats`, `standings` y `sync_runs`). No lleva nada personal
+(usuarios, favoritos, denuncias…) ni partidos del simulador. Lo carga `db/load-data.sh` (servicio `data` de Docker
+o `npm run db:load-data`) **solo si la BD no tiene equipos**, en una sola transacción.
+
+Regenerarlo solo cuando cambien los datos de verdad (cada versión pesa unos 4 MB en el historial de git). Antes,
+comprobar que no hay partidos del simulador (`SELECT count(*) FROM matches WHERE is_simulated` → 0). Desde la raíz
+del repositorio:
+
+```powershell
+docker exec futkingva-db pg_dump -U futkingva -d futkingva -Fc -Z 9 --data-only `
+  -t public.competitions -t public.seasons -t public.teams -t public.season_teams -t public.players `
+  -t public.referees -t public.matches -t public.match_events -t public.appearances `
+  -t public.player_season_stats -t public.referee_season_stats -t public.standings -t public.sync_runs `
+  -f /tmp/football-data.dump
+docker cp futkingva-db:/tmp/football-data.dump src/server/db/football-data.dump
+docker exec futkingva-db rm /tmp/football-data.dump
+```
+
+`db:baseline` saca las migraciones antiguas que falten del commit `7d3b511` de `backend`: esa historia no se debe
+aplastar (squash) al pasar `backend` a `main`.
+
+### Cómo se actualizan (`sync/`)
+
+| Qué                                                                                                     | De dónde                               | Cuándo                                                                    |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------- |
+| Partidos, marcadores y clasificación                                                                    | football-data.org (`FOOTBALL_ORG_API`) | Solo, cada `SYNC_INTERVAL_MINUTES` (10), y con el botón de Administración |
+| Goleadores de la temporada                                                                              | football-data.org                      | Solo, una vez por hora, y con el botón de Administración                  |
+| Apariciones y valoraciones por partido, estadísticas avanzadas (xG, % de pase, pases clave…) y árbitros | FotMob (sin clave) + FBref en Kaggle   | Solo, una vez al día (`FOTMOB_SYNC_HOURS`, 24), temporada actual          |
+| Dorsales y retratos                                                                                     | FotMob                                 | A mano                                                                    |
+
+Lo automático está en `sync/scheduler.js` (football-data) y `sync/fotmobDaily.js` (FotMob): cada ejecución queda en
+`sync_runs`, y si un proveedor falla no se toca lo guardado y se reintenta más tarde.
+
+A mano, desde `src/server` (cada uno tiene su versión `:dry`, que no escribe nada):
+
+| Comando                      | Qué importa                                                              |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `npm run import:appearances` | Apariciones y valoraciones de los partidos nuevos (`--force` los repite) |
+| `npm run import:stats`       | Estadísticas de temporada de los jugadores                               |
+| `npm run import:referees`    | Árbitros, tarjetas y estadísticas arbitrales                             |
+| `npm run import:shirts`      | Dorsales                                                                 |
+| `npm run import:photos`      | Retratos que faltan (solo si FotMob tiene una foto real)                 |
+
+Por defecto, la temporada actual; `node sync/<importador>.js --season=2025` o `--all-seasons` para otras.
+
+Reglas que cumplen todos:
+
+- **Nunca pisan una corrección de un editor** (columnas marcadas `EDITOR` en `player_season_stats.field_sources`,
+  desde Actualizar datos).
+- En temporadas pasadas conservan partidos, minutos, goles, asistencias y tarjetas de Transfermarkt y solo rellenan
+  lo que falta (xG, % de pase, pases clave, tiros a puerta y valoración).
+- Los clubes se enlazan por `fd_id` o `tm_id` (nunca por `id`) y los jugadores por `fm_id`, o por nombre normalizado
+  dentro de su club (con alias y año de nacimiento para los homónimos). Si no hay coincidencia segura, se omite: no se
+  crean jugadores duplicados.
 
 ## Añadir rutas o cambiar las tablas
 
