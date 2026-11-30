@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import * as authApi from '../services/auth.js';
 import { onUnauthorized } from '../services/client.js';
+import { showNotice } from '../services/notice.js';
 
 // Sesión del usuario (RF1), guardada en el servidor: el navegador solo tiene la cookie.
 // Al cargar la web se pregunta al servidor quién es (GET /api/auth/me); mientras tanto ready = false.
@@ -45,6 +46,8 @@ export function SessionProvider({ children }) {
       .catch((error) => {
         if (error.name === 'AbortError') return;
         console.warn('[sesión] No se ha podido comprobar la sesión:', error.message);
+        // Sin respuesta del servidor la web sigue como invitado: se dice, por si el usuario tenía sesión
+        showNotice(`No se ha podido comprobar tu sesión: ${error.message}`);
       })
       .finally(() => {
         if (!controller.signal.aborted) setReady(true);
