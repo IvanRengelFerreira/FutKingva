@@ -5,6 +5,7 @@ import { TAG_MAX, TAGS_MAX } from '../../../shared/validation/article.js';
 // Mismos límites que el servidor: TAGS_MAX etiquetas de TAG_MAX letras, sin repetir (sin mirar mayúsculas).
 export default function TagsField({ tags, onChange }) {
   const [newTag, setNewTag] = useState(null); // null = no se está escribiendo una etiqueta
+  const [notice, setNotice] = useState(''); // «Ya está» si se repite una etiqueta
   const cancelled = useRef(false); // Esc al escribir una etiqueta: no se añade al perder el foco
 
   function addTag(event) {
@@ -16,6 +17,7 @@ export default function TagsField({ tags, onChange }) {
     const tag = newTag?.trim();
     const repeated = tags.some((item) => item.toLowerCase() === tag?.toLowerCase());
     if (tag && !repeated && tags.length < TAGS_MAX) onChange([...tags, tag]);
+    setNotice(repeated ? `La etiqueta «${tag}» ya está puesta` : '');
     setNewTag(null);
   }
 
@@ -66,6 +68,9 @@ export default function TagsField({ tags, onChange }) {
           )}
         </li>
       </ul>
+      <p className="article-editor__hint" role="status">
+        {notice}
+      </p>
     </div>
   );
 }
